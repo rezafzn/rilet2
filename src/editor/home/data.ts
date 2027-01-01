@@ -1,11 +1,19 @@
 import type { QuizDocument } from "../../compiler/index";
 
-export type HomeNavId = "recents" | "my-files" | "lesson" | "community";
+export type HomeNavId =
+  | "recents"
+  | "my-files"
+  | "lesson"
+  | "community"
+  | "citations-papers"
+  | "citations-groups"
+  | "citations-duplicates";
 
 export type ProjectKind = "quiz" | "docs" | "present" | "riviw";
 
 export type AppRoute =
   | { view: "home"; nav: HomeNavId }
+  | { view: "lesson"; lessonId: string }
   | { view: "project"; kind: ProjectKind; projectId: string };
 
 export interface ProjectRecord {
@@ -18,7 +26,26 @@ export interface ProjectRecord {
   updatedAt: number;
 }
 
+export interface LessonChapter {
+  id: string;
+  title: string;
+}
+
+export interface LessonRecord {
+  id: string;
+  title: string;
+  description: string;
+  durationMinutes: number | null;
+  chapters: LessonChapter[];
+  chapterByProject: Record<string, string>;
+  projectIds: string[];
+  updatedAt: number;
+}
+
+export type LessonChanges = Partial<Omit<LessonRecord, "id" | "updatedAt">>;
+
 export interface HomeState {
+  lessons: LessonRecord[];
   projects: ProjectRecord[];
   openTabIds: string[];
   activeTabId: string | null;
@@ -27,10 +54,11 @@ export interface HomeState {
 }
 
 export interface HomeNavItem {
-  id: HomeNavId;
+  id: HomeNavId | "citation-manager";
   label: string;
   iconSrc: string;
   dividerBefore?: boolean;
+  children?: HomeNavItem[];
 }
 
 export interface FeaturePillItem {
@@ -59,6 +87,17 @@ export const HOME_NAV_ITEMS: HomeNavItem[] = [
     label: "Community",
     iconSrc: "/icon/ico-page-community.svg",
     dividerBefore: true
+  },
+  {
+    id: "citation-manager",
+    label: "Citation Manager",
+    iconSrc: "/icon/ico-feat-citation.svg",
+    dividerBefore: true,
+    children: [
+      { id: "citations-papers", label: "Papers", iconSrc: "/icon/ico-paper.svg" },
+      { id: "citations-groups", label: "Paper Groups", iconSrc: "/icon/ico-group.svg" },
+      { id: "citations-duplicates", label: "Duplicates", iconSrc: "/icon/ico-duplicates.svg" }
+    ]
   }
 ];
 
@@ -131,6 +170,7 @@ export function createDefaultHomeState(now = Date.now()): HomeState {
     updatedAt: now - 900_000
   };
   return {
+    lessons: [],
     projects: [defaultProject, systemTestProject],
     openTabIds: [DEFAULT_PROJECT_ID],
     activeTabId: null,
@@ -237,8 +277,70 @@ export function createProjectRecord(
   };
 }
 
+export function createLesson(state: HomeState, now = Date.now()): HomeState {
+  const number = state.lessons.length + 1;
+  const lesson: LessonRecord = {
+    id: `lesson-${now.toString(36)}-${number}`,
+    title: `Untitled Lesson ${number}`,
+    description: "",
+    durationMinutes: null,
+    chapters: [],
+    chapterByProject: {},
+    projectIds: [],
+    updatedAt: now
+  };
+  return openProjectTab({ ...state, lessons: [lesson, ...state.lessons] }, lesson.id);
+}
+
+function validProjectIds(ids: unknown[], projects: ProjectRecord[]): string[] {
+  const valid = new Set(projects.map((project) => project.id));
+  return [...new Set(ids.filter((id): id is string => typeof id === "string" && valid.has(id)))];
+}
+
+function normalizeLesson(lesson: LessonRecord, projects: ProjectRecord[]): LessonRecord {
+  const projectIds = validProjectIds(lesson.projectIds, projects);
+  const chapterIds = new Set<string>();
+  const chapters = Array.isArray(lesson.chapters) ? lesson.chapters.filter((chapter) => {
+    if (!chapter || typeof chapter.id !== "string" || !chapter.id || chapterIds.has(chapter.id)
+      || typeof chapter.title !== "string" || !chapter.title.trim()) return false;
+    chapterIds.add(chapter.id);
+    return true;
+  }) : [];
+  const chapterByProject = Object.fromEntries(projectIds.flatMap((id) => {
+    const chapter = lesson.chapterByProject?.[id];
+    return chapter && chapterIds.has(chapter) ? [[id, chapter]] : [];
+  }));
+  const minutes = lesson.durationMinutes;
+  return {
+    ...lesson,
+    description: typeof lesson.description === "string" ? lesson.description : "",
+    durationMinutes: minutes !== null && Number.isSafeInteger(minutes) && minutes > 0 ? minutes : null,
+    projectIds,
+    chapters,
+    chapterByProject
+  };
+}
+
+export function updateLesson(
+  state: HomeState,
+  id: string,
+  changes: LessonChanges,
+  now = Date.now()
+): HomeState {
+  return {
+    ...state,
+    lessons: state.lessons.map((lesson) => lesson.id !== id ? lesson : normalizeLesson({
+      ...lesson,
+      ...changes,
+      title: changes.title?.trim() || lesson.title,
+      updatedAt: now
+    }, state.projects))
+  };
+}
+
 export function openProjectTab(state: HomeState, projectId: string): HomeState {
-  const exists = state.projects.some((item) => item.id === projectId);
+  const exists = state.projects.some((item) => item.id === projectId)
+    || state.lessons.some((item) => item.id === projectId);
   if (!exists) {
     return state;
   }
@@ -338,6 +440,8 @@ export function deleteProject(state: HomeState, projectId: string): HomeState {
   return {
     ...afterClose,
     projects,
+    lessons: state.lessons.map((lesson) => lesson.projectIds.includes(projectId)
+      ? normalizeLesson(lesson, projects) : lesson),
     documents: nextDocs
   };
 }
@@ -421,6 +525,16 @@ export function readHomeState(): HomeState {
     );
     const projects = missingSeeds.length > 0 ? [...baseProjects, ...missingSeeds] : baseProjects;
     const validIds = new Set(projects.map((item) => item.id));
+    const lessons: LessonRecord[] = [];
+    if (Array.isArray(data.lessons)) {
+      for (const lesson of data.lessons) {
+        if (!lesson || typeof lesson.id !== "string" || !lesson.id || validIds.has(lesson.id)
+          || typeof lesson.title !== "string" || !Array.isArray(lesson.projectIds)
+          || typeof lesson.updatedAt !== "number") continue;
+        lessons.push(normalizeLesson(lesson, projects));
+        validIds.add(lesson.id);
+      }
+    }
     const openTabIds = Array.isArray(data.openTabIds)
       ? data.openTabIds.filter((id): id is string => typeof id === "string" && validIds.has(id))
       : fallback.openTabIds.filter((id) => validIds.has(id));
@@ -438,6 +552,7 @@ export function readHomeState(): HomeState {
         : {};
     return {
       projects,
+      lessons,
       openTabIds,
       activeTabId,
       untitledCount,
@@ -457,11 +572,23 @@ export function writeHomeState(state: HomeState): void {
 }
 
 export function buildAppRoutePath(route: AppRoute): string {
+  if (route.view === "lesson") {
+    return `/lesson/${encodeURIComponent(route.lessonId)}`;
+  }
   if (route.view === "project") {
     return `/${route.kind}/${encodeURIComponent(route.projectId)}`;
   }
   if (route.nav === "recents") {
     return "/";
+  }
+  if (route.nav === "citations-papers") {
+    return "/citations/papers";
+  }
+  if (route.nav === "citations-groups") {
+    return "/citations/groups";
+  }
+  if (route.nav === "citations-duplicates") {
+    return "/citations/duplicates";
   }
   return `/${route.nav}`;
 }
@@ -480,9 +607,21 @@ export function parseAppRoute(pathname: string): AppRoute {
   if (normalized === "/community") {
     return { view: "home", nav: "community" };
   }
-  const projectMatch = normalized.match(/^\/(riviw|quiz|present|docs)\/([^/]+)$/);
+  if (normalized === "/citations" || normalized === "/citations/papers") {
+    return { view: "home", nav: "citations-papers" };
+  }
+  if (normalized === "/citations/groups") {
+    return { view: "home", nav: "citations-groups" };
+  }
+  if (normalized === "/citations/duplicates") {
+    return { view: "home", nav: "citations-duplicates" };
+  }
+  const projectMatch = normalized.match(/^\/(riviw|quiz|present|docs|lesson)\/([^/]+)$/);
   if (projectMatch?.[1] && projectMatch[2]) {
     try {
+      if (projectMatch[1] === "lesson") {
+        return { view: "lesson", lessonId: decodeURIComponent(projectMatch[2]) };
+      }
       return {
         view: "project",
         kind: projectMatch[1] as ProjectKind,

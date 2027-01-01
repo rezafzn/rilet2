@@ -54,6 +54,10 @@
   --space-8: 32px;
   --space-10: 40px;
   --space-12: 48px;
+  --chat-max-width: 480px;
+  --lesson-content-width: 800px;
+  --lesson-title-size: 28px;
+  --lesson-body-size: 14px;
   --citation-dialog-width: 640px;
   --citation-column-width: 210px;
   --citation-menu-width: 300px;

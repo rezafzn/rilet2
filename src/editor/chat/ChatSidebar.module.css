@@ -4,11 +4,13 @@
   position: relative;
   height: 100%;
   min-width: 260px;
-  max-width: min(480px, 100vw);
+  max-width: min(var(--chat-max-width), 100vw);
   flex-shrink: 0;
   background: var(--bg-surface);
   border-left: 1px solid var(--border-surface);
-  box-shadow: -1px 0 3px rgba(0, 0, 0, 0.02), -8px 0 24px -12px rgba(0, 0, 0, 0.06);
+  box-shadow:
+    -2px 0 6px rgba(0, 0, 0, 0.06),
+    -10px 0 28px -8px rgba(0, 0, 0, 0.14);
   overflow: visible;
   transition:
     width 260ms var(--ease),

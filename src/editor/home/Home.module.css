@@ -343,7 +343,168 @@
 }
 
 .navRow:hover .navIcon,
-.navRow[aria-current="page"] .navIcon {
+.navRow[aria-current="page"] .navIcon,
+.navRowGroupActive .navIcon {
+  opacity: 1;
+}
+
+.navIconFull {
+  transform: none;
+  width: 16px;
+  height: 16px;
+  margin-inline: 1px;
+}
+
+.navGroup {
+  display: flex;
+  flex-direction: column;
+}
+
+.navRowGroupActive {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.navChevron {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: var(--icon-default);
+  transition: transform 180ms var(--ease), color 140ms ease;
+}
+
+.navRow:hover .navChevron {
+  color: var(--icon-hover);
+}
+
+.navRow[aria-expanded="false"] .navChevron {
+  transform: rotate(-90deg);
+}
+
+.navTreePanel {
+  display: grid;
+  grid-template-rows: 1fr;
+  margin-left: 16px;
+  transition:
+    grid-template-rows var(--duration) var(--ease),
+    visibility var(--duration) ease;
+}
+
+.navTreePanel[data-expanded="false"] {
+  grid-template-rows: 0fr;
+  visibility: hidden;
+}
+
+.navTreePanelInner {
+  overflow: hidden;
+}
+
+.navTreeChildren {
+  list-style: none;
+  padding-left: var(--space-5);
+}
+
+.navTreeItem {
+  position: relative;
+  padding-top: var(--space-1);
+}
+
+.navTreeItem::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -16px;
+  width: 12px;
+  height: 20px;
+  border-left: 2px solid var(--border-line);
+  border-bottom: 2px solid var(--border-line);
+  border-bottom-left-radius: var(--radius-row);
+  pointer-events: none;
+}
+
+.navTreeItem:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 12px;
+  bottom: 0;
+  left: -16px;
+  width: 2px;
+  background: var(--border-line);
+  z-index: 0;
+  pointer-events: none;
+}
+
+.navSubRow {
+  width: 100%;
+  min-height: var(--space-8);
+  padding: 0 var(--space-2);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  border: none;
+  background: transparent;
+  border-radius: var(--radius-row);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  position: relative;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.navSubRow:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.navSubRow:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.navSubRow[aria-current="page"] {
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.navSubRow[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: var(--space-2);
+  bottom: var(--space-2);
+  width: 2.5px;
+  border-radius: 0 2px 2px 0;
+  background: var(--primary);
+}
+
+.navSubSlot {
+  width: var(--space-4);
+  height: var(--space-4);
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.navSubIcon {
+  width: 14px;
+  height: 14px;
+  display: block;
+  object-fit: contain;
+  opacity: 0.72;
+  pointer-events: none;
+  transition: opacity 140ms ease;
+}
+
+.navSubRow:hover .navSubIcon,
+.navSubRow[aria-current="page"] .navSubIcon {
   opacity: 1;
 }
 
@@ -788,6 +949,13 @@
   transition: border-color 140ms var(--ease), background-color 140ms var(--ease), box-shadow 140ms var(--ease);
 }
 
+button.projectCard {
+  font: inherit;
+  text-align: left;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .projectCard:hover {
   border-color: var(--border-line);
   box-shadow: 0 2px 8px -4px rgba(24, 24, 27, 0.08);
@@ -1005,6 +1173,10 @@
   .profileMenuItem,
   .navRow,
   .navIcon,
+  .navChevron,
+  .navTreePanel,
+  .navSubRow,
+  .navSubIcon,
   .iconBtn,
   .featurePill,
   .aiChatForm,

@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz Card — AI Edit Gradient Previews</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Urbanist:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --primary: #2633fe;
+      --primary-soft: #eef0ff;
+      --primary-border: #a5aaff;
+      --bg-canvas: #f7f7f8;
+      --bg-surface: #ffffff;
+      --bg-subtle: #fafafa;
+      --bg-hover: #f4f4f5;
+      --border-surface: #e4e4e7;
+      --border-divider: #f0f0f2;
+      --border-line: #d4d4d8;
+
+      --line-open: #16a34a;
+      --text-primary: #18181b;
+      --text-branch: #27272a;
+      --text-secondary: #52525b;
+      --text-muted: #71717a;
+
+      --accent-ok-text: #166534;
+      --accent-ok-bg: #f0fdf4;
+      --accent-ok-border: #bbf7d0;
+      --accent-danger-text: #b91c1c;
+
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-6: 24px;
+      --space-8: 32px;
+
+      --font-sans: "Urbanist", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+      --radius-sm: 6px;
+      --radius-row: 8px;
+      --radius-card: 10px;
+      --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      letter-spacing: 0.015em;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      padding: 40px 24px 64px;
+    }
+
+    .page {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+    }
+
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border-surface);
+    }
+
+    .page-title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .page-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .page-subtitle {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: var(--radius-row);
+      border: 1px solid var(--border-surface);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    .toggle-btn:hover {
+      border-color: var(--border-line);
+      color: var(--text-primary);
+    }
+
+    .toggle-btn:focus-visible {
+      outline: 2px solid #2563eb;
+      outline-offset: 2px;
+    }
+
+    .toggle-btn[aria-pressed="true"] {
+      background: var(--primary-soft);
+      border-color: var(--primary-border);
+      color: var(--primary);
+      box-shadow: 0 2px 8px -4px rgba(38, 51, 254, 0.25);
+    }
+
+    .toggle-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--border-line);
+      transition: background-color 140ms ease, box-shadow 140ms ease;
+    }
+
+    .toggle-btn[aria-pressed="true"] .toggle-dot {
+      background: var(--primary);
+      box-shadow: 0 0 0 3px rgba(38, 51, 254, 0.16);
+    }
+
+    .previews-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 32px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .previews-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .preview-column {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .preview-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .preview-label {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+
+    .preview-tag {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0;
+      color: var(--text-muted);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-surface);
+      border-radius: 999px;
+      padding: 3px 9px;
+      white-space: nowrap;
+    }
+
+    .preview-desc {
+      font-size: 12.5px;
+      font-weight: 500;
+      line-height: 1.45;
+      color: var(--text-muted);
+      margin-top: -6px;
+    }
+
+    .stage {
+      position: relative;
+      padding: 32px;
+      border-radius: 16px;
+      background: var(--bg-canvas);
+      border: 1px dashed var(--border-line);
+    }
+
+    .card-shell {
+      position: relative;
+      border-radius: var(--radius-card);
+    }
+
+    .ai-outline-aura {
+      position: absolute;
+      inset: -14px;
+      border-radius: calc(var(--radius-card) + 14px);
+      overflow: hidden;
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.985);
+      filter: blur(18px) saturate(1.15);
+      transition: opacity 280ms var(--ease), transform 280ms var(--ease);
+      z-index: 0;
+    }
+
+    .ai-outline-ring {
+      position: absolute;
+      inset: -3px;
+      border-radius: calc(var(--radius-card) + 3px);
+      overflow: hidden;
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.992);
+      box-shadow: 0 12px 32px -12px rgba(29, 40, 216, 0.42);
+      transition: opacity 240ms var(--ease), transform 240ms var(--ease);
+      z-index: 1;
+    }
+
+    .card-shell.is-ai-editing .ai-outline-aura {
+      opacity: 0.42;
+      transform: scale(1);
+    }
+
+    .card-shell.is-ai-editing .ai-outline-ring {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .shader-fallback {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: #091054;
+      overflow: hidden;
+    }
+
+    .shader-fallback::before {
+      content: "";
+      position: absolute;
+      inset: -30%;
+      background:
+        radial-gradient(40% 58% at 32% 68%, rgba(86, 110, 255, 0.78) 0%, rgba(29, 40, 216, 0.5) 48%, transparent 74%),
+        radial-gradient(38% 54% at 72% 36%, rgba(124, 146, 255, 0.62) 0%, rgba(29, 40, 216, 0.35) 45%, transparent 72%),
+        radial-gradient(42% 52% at 16% 24%, rgba(29, 40, 216, 0.9) 0%, transparent 70%);
+      will-change: transform;
+      animation: fallback-wave 9s ease-in-out infinite alternate;
+      z-index: 0;
+    }
+
+    .shader-fallback canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    @keyframes fallback-wave {
+      from {
+        transform: translate3d(-6%, 4%, 0) rotate(-3deg);
+      }
+
+      to {
+        transform: translate3d(6%, -4%, 0) rotate(3deg);
+      }
+    }
+
+    .card {
+      position: relative;
+      z-index: 2;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-surface);
+      border-radius: var(--radius-card);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 4px 12px -8px rgba(0, 0, 0, 0.05);
+      transition: border-color 220ms ease, box-shadow 220ms ease, background-color 240ms ease;
+      overflow: hidden;
+    }
+
+    .card-shell--outline.is-ai-editing .card {
+      border-color: rgba(255, 255, 255, 0.65);
+      box-shadow: none;
+    }
+
+    .card-full-gradient {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 280ms var(--ease);
+    }
+
+    .card-shell--full.is-ai-editing .card-full-gradient {
+      opacity: 1;
+    }
+
+    .card-shell--full.is-ai-editing .card {
+      border-color: rgba(165, 180, 255, 0.34);
+      box-shadow:
+        0 20px 44px -18px rgba(29, 40, 216, 0.55),
+        0 4px 16px rgba(2, 6, 23, 0.2),
+        inset 0 1px 0 rgba(220, 230, 255, 0.28);
+      background: #091054;
+    }
+
+    .card-content {
+      position: relative;
+      z-index: 1;
+    }
+
+    .grip {
+      height: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--border-line);
+      opacity: 0.7;
+      transition: color 240ms ease, opacity 240ms ease;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    .card-shell--full.is-ai-editing .grip {
+      color: rgba(224, 231, 255, 0.45);
+    }
+
+    .inner {
+      padding: 0 var(--space-6) var(--space-6);
+    }
+
+    .meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+      margin-bottom: var(--space-3);
+    }
+
+    .meta-left {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+
+    .meta-right {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      flex-shrink: 0;
+    }
+
+    .index {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      transition: color 240ms ease;
+    }
+
+    .type-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 20px;
+      padding: 0 7px 0 var(--space-2);
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-surface);
+      color: var(--text-secondary);
+      transition: background-color 240ms ease, border-color 240ms ease, color 240ms ease;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    .type-pill svg {
+      width: 11px;
+      height: 11px;
+      opacity: 0.7;
+    }
+
+    .ai-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 20px;
+      padding: 0 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+      color: var(--primary);
+      opacity: 0;
+      transform: translateY(2px) scale(0.96);
+      transition: opacity 200ms var(--ease), transform 200ms var(--ease), background-color 240ms ease, border-color 240ms ease, color 240ms ease;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    .card-shell.is-ai-editing .ai-badge {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .ai-badge-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: currentColor;
+      animation: ai-pulse 1.4s ease-in-out infinite;
+    }
+
+    @keyframes ai-pulse {
+      0%,
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+
+      50% {
+        opacity: 0.4;
+        transform: scale(0.75);
+      }
+    }
+
+    .status-pts {
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      transition: color 240ms ease;
+    }
+
+    .answer-summary-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 20px;
+      padding: 0 var(--space-2);
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      background: var(--accent-ok-bg);
+      border: 1px solid var(--accent-ok-border);
+      color: var(--accent-ok-text);
+      font-variant-numeric: tabular-nums;
+      transition: background-color 240ms ease, border-color 240ms ease, color 240ms ease;
+    }
+
+    .prompt {
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.45;
+      letter-spacing: -0.005em;
+      color: var(--text-primary);
+      margin-bottom: var(--space-1);
+      transition: color 240ms ease;
+    }
+
+    .required {
+      color: var(--accent-danger-text);
+      margin-left: 3px;
+      font-weight: 700;
+      transition: color 240ms ease;
+    }
+
+    .prompt-desc {
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.5;
+      color: var(--text-muted);
+      margin-bottom: var(--space-4);
+      transition: color 240ms ease;
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+
+    .option-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      width: 100%;
+      padding: var(--space-2) var(--space-3);
+      border: 1px solid var(--border-surface);
+      border-radius: var(--radius-row);
+      background: var(--bg-surface);
+      transition: border-color 200ms ease, background-color 240ms ease;
+    }
+
+    .option-answer {
+      background: var(--accent-ok-bg);
+      border-color: var(--accent-ok-border);
+    }
+
+    .control-radio {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      border: 1.5px solid var(--border-line);
+      background: var(--bg-surface);
+      display: grid;
+      place-items: center;
+      margin: 4px;
+      transition: border-color 200ms ease, background-color 240ms ease;
+    }
+
+    .control-radio::after {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--line-open);
+      transform: scale(0);
+      transition: transform 140ms var(--ease), background-color 240ms ease;
+    }
+
+    .option-answer .control-radio {
+      border-color: var(--line-open);
+    }
+
+    .option-answer .control-radio::after {
+      transform: scale(1);
+    }
+
+    .option-text {
+      flex: 1;
+      min-width: 0;
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.45;
+      color: var(--text-branch);
+      transition: color 240ms ease;
+    }
+
+    .option-answer .option-text {
+      color: var(--accent-ok-text);
+      font-weight: 600;
+    }
+
+    .option-key {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0;
+      color: var(--text-muted);
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-divider);
+      font-variant-numeric: tabular-nums;
+      transition: background-color 240ms ease, border-color 240ms ease, color 240ms ease;
+    }
+
+    .option-answer .option-key {
+      background: var(--bg-surface);
+      border-color: var(--accent-ok-border);
+      color: var(--accent-ok-text);
+    }
+
+    .card-shell--full.is-ai-editing .index {
+      color: rgba(219, 228, 255, 0.78);
+    }
+
+    .card-shell--full.is-ai-editing .type-pill {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(219, 228, 255, 0.24);
+      color: #f4f6ff;
+    }
+
+    .card-shell--full.is-ai-editing .ai-badge {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(219, 228, 255, 0.34);
+      color: #ffffff;
+    }
+
+    .card-shell--full.is-ai-editing .status-pts {
+      color: rgba(219, 228, 255, 0.76);
+    }
+
+    .card-shell--full.is-ai-editing .answer-summary-badge {
+      background: rgba(134, 239, 172, 0.18);
+      border-color: rgba(134, 239, 172, 0.42);
+      color: #dcfce7;
+    }
+
+    .card-shell--full.is-ai-editing .prompt {
+      color: #ffffff;
+    }
+
+    .card-shell--full.is-ai-editing .required {
+      color: #fca5a5;
+    }
+
+    .card-shell--full.is-ai-editing .prompt-desc {
+      color: rgba(219, 228, 255, 0.78);
+    }
+
+    .card-shell--full.is-ai-editing .option-row {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(219, 228, 255, 0.18);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .card-shell--full.is-ai-editing .option-answer {
+      background: rgba(134, 239, 172, 0.16);
+      border-color: rgba(134, 239, 172, 0.42);
+    }
+
+    .card-shell--full.is-ai-editing .control-radio {
+      background: transparent;
+      border-color: rgba(219, 228, 255, 0.48);
+    }
+
+    .card-shell--full.is-ai-editing .option-answer .control-radio {
+      border-color: #86efac;
+    }
+
+    .card-shell--full.is-ai-editing .option-answer .control-radio::after {
+      background: #86efac;
+    }
+
+    .card-shell--full.is-ai-editing .option-text {
+      color: rgba(244, 246, 255, 0.92);
+    }
+
+    .card-shell--full.is-ai-editing .option-answer .option-text {
+      color: #ecfdf5;
+    }
+
+    .card-shell--full.is-ai-editing .option-key {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(219, 228, 255, 0.2);
+      color: rgba(224, 231, 255, 0.85);
+    }
+
+    .card-shell--full.is-ai-editing .option-answer .option-key {
+      background: rgba(134, 239, 172, 0.2);
+      border-color: rgba(134, 239, 172, 0.45);
+      color: #dcfce7;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .shader-fallback::before,
+      .ai-badge-dot {
+        animation: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="page">
+    <header class="page-header">
+      <div class="page-title-group">
+        <h1 class="page-title">Quiz Card — AI Edit Gradient States</h1>
+        <p class="page-subtitle">Comparing outer outline gradient vs. full-card silk gradient during AI card editing</p>
+      </div>
+      <div class="controls">
+        <button class="toggle-btn" id="toggleAiEdit" type="button" aria-pressed="true">
+          <span class="toggle-dot" aria-hidden="true"></span>
+          <span id="toggleLabel">AI Editing: On</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="previews-grid" aria-label="AI edit card gradient previews">
+      <div class="preview-column">
+        <div class="preview-label-row">
+          <h2 class="preview-label">1. Outer Outline Gradient</h2>
+          <span class="preview-tag">outline + soft aura</span>
+        </div>
+        <p class="preview-desc">Animated royal-blue silk gradient wraps outside the card border while keeping the white card surface crisp and legible.</p>
+
+        <div class="stage">
+          <div class="card-shell card-shell--outline is-ai-editing" data-ai-shell>
+            <div class="ai-outline-aura" aria-hidden="true">
+              <div class="shader-fallback" data-wave-host>
+                <canvas aria-hidden="true"></canvas>
+              </div>
+            </div>
+            <div class="ai-outline-ring" aria-hidden="true">
+              <div class="shader-fallback" data-wave-host>
+                <canvas aria-hidden="true"></canvas>
+              </div>
+            </div>
+
+            <article class="card" aria-label="Quiz card with outer gradient">
+              <div class="card-content">
+                <div class="grip" aria-hidden="true">
+                  <svg width="16" height="10" viewBox="0 0 16 10" fill="currentColor">
+                    <circle cx="4" cy="2.5" r="1.1"></circle>
+                    <circle cx="8" cy="2.5" r="1.1"></circle>
+                    <circle cx="12" cy="2.5" r="1.1"></circle>
+                    <circle cx="4" cy="7.5" r="1.1"></circle>
+                    <circle cx="8" cy="7.5" r="1.1"></circle>
+                    <circle cx="12" cy="7.5" r="1.1"></circle>
+                  </svg>
+                </div>
+                <div class="inner">
+                  <div class="meta">
+                    <div class="meta-left">
+                      <span class="index">Q2</span>
+                      <span class="type-pill">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <polyline points="4 17 10 11 4 5"></polyline>
+                          <line x1="12" y1="19" x2="20" y2="19"></line>
+                        </svg>
+                        Multiple Choice
+                      </span>
+                      <span class="ai-badge">
+                        <span class="ai-badge-dot" aria-hidden="true"></span>
+                        AI editing
+                      </span>
+                    </div>
+                    <div class="meta-right">
+                      <span class="status-pts">1 pt</span>
+                      <span class="answer-summary-badge">Answer: B</span>
+                    </div>
+                  </div>
+
+                  <h3 class="prompt">
+                    Which voltage divider output occurs when R1 equals R2?<span class="required">*</span>
+                  </h3>
+                  <p class="prompt-desc">Assume an ideal unloaded resistive divider powered by a 10 V DC source.</p>
+
+                  <div class="options" role="list">
+                    <div class="option-row" role="listitem">
+                      <span class="control-radio" aria-hidden="true"></span>
+                      <span class="option-text">2.5 V across the lower resistor</span>
+                      <span class="option-key">A</span>
+                    </div>
+                    <div class="option-row option-answer" role="listitem">
+                      <span class="control-radio" aria-hidden="true"></span>
+                      <span class="option-text">5.0 V across the lower resistor</span>
+                      <span class="option-key">B</span>
+                    </div>
+                    <div class="option-row" role="listitem">
+                      <span class="control-radio" aria-hidden="true"></span>
+                      <span class="option-text">7.5 V across the lower resistor</span>
+                      <span class="option-key">C</span>
+                    </div>
+                    <div class="option-row" role="listitem">
+                      <span class="control-radio" aria-hidden="true"></span>
+                      <span class="option-text">10.0 V across the lower resistor</span>
+                      <span class="option-key">D</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+
+      <div class="preview-column">
+        <div class="preview-label-row">
+          <h2 class="preview-label">2. Full-Card Gradient</h2>
+          <span class="preview-tag">surface fill</span>
+        </div>
+        <p class="preview-desc">The entire card background transforms into the royal-blue silk gradient with translucent glass option rows and light typography.</p>
+
+        <div class="stage">
+          <div class="card-shell card-shell--full is-ai-editing" data-ai-shell>
+            <article class="card" aria-label="Quiz card with full card gradient">
+              <div class="card-full-gradient" aria-hidden="true">
+                <div class="shader-fallback" data-wave-host>
+                  <canvas aria-hidden="true"></canvas>
+                </div>
+              </div>
+
+              <div class="card-content">
+                <div class="grip" aria-hidden="true">
+                  <svg width="16" height="10" viewBox="0 0 16 10" fill="currentColor">
+                    <circle cx="4" cy="2.5" r="1.1"></circle>
+                    <circle cx="8" cy="2.5" r="1.1"></circle>
+                    <circle cx="12" cy="2.5" r="1.1"></circle>
+                    <circle cx="4" cy="7.5" r="1.1"></circle>
+                    <circle cx="8" cy="7.5" r="1.1"></circle>
+                    <circle cx="12" cy="7.5" r="1.1"></circle>
+                  </svg>
+                </div>
+                <div class="inner">
+                  <div class="meta">
+                    <div class="meta-left">
+                      <span class="index">Q2</span>
+                      <span class="type-pill">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <polyline points="4 17 10 11 4 5"></polyline>
+                          <line x1="12" y1="19" x2="20" y2="19"></line>
+                        </svg>
+                        Multiple Choice
+                      </span>
+                      <span class="ai-badge">
+                        <span class="ai-badge-dot" aria-hidden="true"></span>
+                        AI editing
+                      </span>
+                    </div>
+                    <div class="meta-right">
+                      <span class="status-pts">1 pt</span>
+                      <span class="answer-summary-badge">Answer: B</span>
+                    </div>
+                  </div>
+
+                  <h3 class="prompt">
+                    Which voltage divider output occurs when R1 equals R2?<span class="required">*</span>
+                  </h3>
+                  <p class="prompt-desc">Assume an ideal unloaded resistive divider powered by a 10 V DC source.</p>
+
+                  <div class="options" role="list">
+                    <div class="option-row" role="listitem">
+                      <span class="control-radio" aria-hidden="true"></span>
+                      <span class="option-text">2.5 V across the lower resistor</span>
+                      <span class="option-key">A</span>
+                    </div>
+                    <div class="option-row option-answer" role="listitem">
+                      <span class="control-radio" aria-hidden="true"></span>
+                      <span class="option-text">5.0 V across the lower resistor</span>
+                      <span class="option-key">B</span>
+                    </div>
+                    <div class="option-row" role="listitem">
+                      <span class="control-radio" aria-hidden="true"></span>
+                      <span class="option-text">7.5 V across the lower resistor</span>
+                      <span class="option-key">C</span>
+                    </div>
+                    <div class="option-row" role="listitem">
+                      <span class="control-radio" aria-hidden="true"></span>
+                      <span class="option-text">10.0 V across the lower resistor</span>
+                      <span class="option-key">D</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const toggleBtn = document.getElementById("toggleAiEdit");
+      const toggleLabel = document.getElementById("toggleLabel");
+      const shells = Array.from(document.querySelectorAll("[data-ai-shell]"));
+
+      let isEditing = true;
+      toggleBtn.addEventListener("click", () => {
+        isEditing = !isEditing;
+        toggleBtn.setAttribute("aria-pressed", String(isEditing));
+        toggleLabel.textContent = isEditing ? "AI Editing: On" : "AI Editing: Off";
+        for (const shell of shells) {
+          shell.classList.toggle("is-ai-editing", isEditing);
+        }
+      });
+
+      const vertSrc = `
+        attribute vec2 a_pos;
+        void main() {
+          gl_Position = vec4(a_pos, 0.0, 1.0);
+        }
+      `;
+
+      const fragSrc = `
+        #ifdef GL_FRAGMENT_PRECISION_HIGH
+          precision highp float;
+        #else
+          precision mediump float;
+        #endif
+
+        uniform vec2 u_res;
+        uniform float u_time;
+
+        float filmGrain(vec2 fragCoord) {
+          vec2 q = mod(fragCoord, 256.0);
+          vec3 p3 = fract(vec3(q.xyx) * vec3(0.1031, 0.1030, 0.0973));
+          p3 += dot(p3, p3.yzx + vec3(19.19));
+          return fract((p3.x + p3.y) * p3.z);
+        }
+
+        vec2 evalWave(
+          vec2 p, vec2 offset, vec2 dir,
+          float f1, float a1, float s1,
+          float f2, float a2, float s2,
+          float phase, float side,
+          float crestTight, float glowTight, float maxDist,
+          float envFreq, float envSpeed, float opacity,
+          float t
+        ) {
+          vec2 q = p - offset;
+          float u = dot(q, dir);
+          float v = dot(q, vec2(-dir.y, dir.x));
+
+          float ph1 = u * f1 - t * s1 + phase;
+          float ph2 = u * f2 + t * s2 - phase * 0.65;
+          float w = a1 * sin(ph1) + a2 * cos(ph2);
+          float slope = a1 * f1 * cos(ph1) - a2 * f2 * sin(ph2);
+          float invLen = inversesqrt(1.0 + slope * slope);
+
+          float d = (v - w) * invLen * side;
+
+          float edge  = smoothstep(-0.014, 0.016, d);
+          float dist  = max(d, 0.0);
+          float crest = exp(-dist * crestTight);
+          float glow  = exp(-dist * glowTight) * (1.0 - smoothstep(maxDist * 0.55, maxDist, dist));
+          float env   = 0.55 + 0.45 * sin(u * envFreq - t * envSpeed + phase);
+
+          float alpha = clamp(edge * glow * env * opacity, 0.0, opacity);
+          return vec2(alpha, crest);
+        }
+
+        void main() {
+          vec2 uv = gl_FragCoord.xy / u_res;
+          vec2 p  = (gl_FragCoord.xy - 0.5 * u_res) / u_res.y;
+          float t = u_time;
+
+          vec2 w3 = evalWave(
+            p, vec2(-1.25, 0.04), vec2(0.934, -0.358),
+            0.78, 0.14,  0.40,
+            1.42, 0.05, -0.28,
+            2.1, -1.0,
+            8.5, 4.2, 0.54,
+            0.66, -0.32, 0.68,
+            t
+          );
+
+          vec2 w2 = evalWave(
+            p, vec2(1.12, -0.05), vec2(0.899, 0.438),
+            0.84, 0.15, -0.44,
+            1.50, 0.055, 0.32,
+            1.05, 1.0,
+            9.5, 4.0, 0.56,
+            0.62, 0.36, 0.84,
+            t
+          );
+
+          vec2 w1 = evalWave(
+            p, vec2(-0.32, 0.00), vec2(0.951, 0.309),
+            0.72, 0.17, 0.52,
+            1.36, 0.06, 0.36,
+            0.35, -1.0,
+            10.5, 3.8, 0.60,
+            0.58, 0.42, 0.94,
+            t
+          );
+
+          vec3 bgDeep  = vec3(0.028, 0.044, 0.255);
+          vec3 bgRoyal = vec3(0.088, 0.124, 0.685);
+          float bgLift = clamp(0.25 + 0.65 * uv.x + 0.30 * (1.0 - uv.y), 0.0, 1.0);
+          vec3 col = mix(bgDeep, bgRoyal, bgLift);
+
+          vec3 brandBlue = vec3(0.114, 0.157, 0.847);
+          vec3 w3Crest   = vec3(0.235, 0.325, 0.960);
+          vec3 w2Trail   = vec3(0.114, 0.157, 0.847);
+          vec3 w2Crest   = vec3(0.365, 0.475, 1.000);
+          vec3 w1Trail   = vec3(0.150, 0.215, 0.905);
+          vec3 w1Crest   = vec3(0.560, 0.670, 1.000);
+
+          col = mix(col, mix(brandBlue, w3Crest, w3.y), w3.x);
+          col = mix(col, mix(w2Trail,   w2Crest, w2.y), w2.x);
+          col = mix(col, mix(w1Trail,   w1Crest, w1.y), w1.x);
+
+          vec2 v = uv - 0.5;
+          col *= 1.0 - dot(v, v) * 0.42;
+
+          float grain = filmGrain(gl_FragCoord.xy) - 0.5;
+          float sheenMask = clamp(w1.x * w1.y + w2.x * w2.y + w3.x * 0.5, 0.0, 1.0);
+          col += grain * mix(0.036, 0.068, sheenMask);
+
+          gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+        }
+      `;
+
+      function compile(gl, type, source) {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+          gl.deleteShader(shader);
+          return null;
+        }
+        return shader;
+      }
+
+      const hosts = Array.from(document.querySelectorAll("[data-wave-host]"));
+      const instances = [];
+
+      for (const host of hosts) {
+        const canvas = host.querySelector("canvas");
+        const gl = canvas.getContext("webgl", {
+          alpha: false,
+          depth: false,
+          stencil: false,
+          antialias: false,
+          preserveDrawingBuffer: false,
+          powerPreference: "low-power"
+        });
+
+        if (!gl) {
+          canvas.remove();
+          continue;
+        }
+
+        const vShader = compile(gl, gl.VERTEX_SHADER, vertSrc);
+        const fShader = compile(gl, gl.FRAGMENT_SHADER, fragSrc);
+        if (!vShader || !fShader) {
+          canvas.remove();
+          continue;
+        }
+
+        const program = gl.createProgram();
+        gl.attachShader(program, vShader);
+        gl.attachShader(program, fShader);
+        gl.linkProgram(program);
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+          canvas.remove();
+          continue;
+        }
+
+        gl.useProgram(program);
+
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+
+        const posLoc = gl.getAttribLocation(program, "a_pos");
+        gl.enableVertexAttribArray(posLoc);
+        gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+        const resLoc = gl.getUniformLocation(program, "u_res");
+        const timeLoc = gl.getUniformLocation(program, "u_time");
+
+        const state = { host, canvas, gl, resLoc, timeLoc, width: 0, height: 0 };
+
+        function resizeInstance() {
+          const rect = state.host.getBoundingClientRect();
+          const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+          const w = Math.max(1, Math.round(rect.width * dpr));
+          const h = Math.max(1, Math.round(rect.height * dpr));
+          if (w === state.width && h === state.height) return;
+          state.width = w;
+          state.height = h;
+          state.canvas.width = w;
+          state.canvas.height = h;
+          state.gl.viewport(0, 0, w, h);
+          state.gl.uniform2f(state.resLoc, w, h);
+        }
+
+        resizeInstance();
+        if ("ResizeObserver" in window) {
+          new ResizeObserver(resizeInstance).observe(host);
+        }
+
+        instances.push(state);
+      }
+
+      if (instances.length === 0) return;
+
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+      let rafId = 0;
+      let elapsed = 0;
+      let lastTs = 0;
+
+      function drawAll(t) {
+        for (const inst of instances) {
+          inst.gl.uniform1f(inst.timeLoc, t);
+          inst.gl.drawArrays(inst.gl.TRIANGLES, 0, 3);
+        }
+      }
+
+      function tick(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min((ts - lastTs) * 0.001, 0.05);
+        lastTs = ts;
+        elapsed += dt;
+        drawAll(elapsed);
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function updateLoopState() {
+        const shouldRun = !document.hidden && !reducedMotion.matches;
+        if (shouldRun && !rafId) {
+          lastTs = 0;
+          rafId = requestAnimationFrame(tick);
+        } else if (!shouldRun && rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      }
+
+      document.addEventListener("visibilitychange", updateLoopState);
+      reducedMotion.addEventListener?.("change", updateLoopState);
+
+      drawAll(0);
+      updateLoopState();
+    })();
+  </script>
+</body>
+
+</html>

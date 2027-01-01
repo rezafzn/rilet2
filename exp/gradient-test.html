@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Luxury Royal Blue Waving AI Chatbox</title>
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 24px;
+            background: radial-gradient(circle at 50% 40%, #101538 0%, #060814 70%);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        /* Clipped AI chatbox container */
+        .ai-chatbox {
+            position: relative;
+            width: min(100%, 720px);
+            height: 128px;
+            border-radius: 26px;
+            overflow: hidden;
+            isolation: isolate;
+            background: #091054;
+            border: 1px solid rgba(154, 174, 255, 0.26);
+            box-shadow:
+                0 20px 50px -16px rgba(29, 40, 216, 0.55),
+                0 4px 16px rgba(2, 6, 23, 0.45),
+                inset 0 1px 0 rgba(210, 222, 255, 0.28);
+            contain: layout paint size;
+        }
+
+        /* GPU-only CSS fallback if WebGL is unavailable */
+        .ai-chatbox::before {
+            content: "";
+            position: absolute;
+            inset: -30%;
+            background:
+                radial-gradient(40% 58% at 32% 68%, rgba(86, 110, 255, 0.72) 0%, rgba(29, 40, 216, 0.45) 48%, transparent 74%),
+                radial-gradient(38% 54% at 72% 36%, rgba(124, 146, 255, 0.55) 0%, rgba(29, 40, 216, 0.30) 45%, transparent 72%),
+                radial-gradient(42% 52% at 16% 24%, rgba(29, 40, 216, 0.85) 0%, transparent 70%);
+            will-change: transform;
+            animation: fallback-wave 10s ease-in-out infinite alternate;
+            z-index: 0;
+        }
+
+        @keyframes fallback-wave {
+            from {
+                transform: translate3d(-5%, 4%, 0) rotate(-3deg);
+            }
+
+            to {
+                transform: translate3d(5%, -4%, 0) rotate(3deg);
+            }
+        }
+
+        .ai-chatbox canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* Content layer inside the chatbox (ready for light text, textarea & send button) */
+        .ai-chatbox-inner {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            height: 100%;
+            padding: 18px 22px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            color: #f5f7ff;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .ai-chatbox::before {
+                animation: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="ai-chatbox" id="aiChatbox" role="region" aria-label="AI chatbox">
+        <canvas id="waveCanvas" aria-hidden="true"></canvas>
+        <div class="ai-chatbox-inner">
+            <!-- Drop your <textarea> and submit button here -->
+        </div>
+    </div>
+
+    <script>
+        (() => {
+            const container = document.getElementById("aiChatbox");
+            const canvas = document.getElementById("waveCanvas");
+
+            const gl = canvas.getContext("webgl", {
+                alpha: false,
+                depth: false,
+                stencil: false,
+                antialias: false,
+                preserveDrawingBuffer: false,
+                powerPreference: "low-power"
+            });
+
+            if (!gl) {
+                canvas.remove();
+                return;
+            }
+
+            const vertSrc = `
+        attribute vec2 a_pos;
+        void main() {
+          gl_Position = vec4(a_pos, 0.0, 1.0);
+        }
+      `;
+
+            // 3 diagonal silk waves over a deep sapphire-to-#1D28D8 royal blue canvas + trig-free grain
+            const fragSrc = `
+        #ifdef GL_FRAGMENT_PRECISION_HIGH
+          precision highp float;
+        #else
+          precision mediump float;
+        #endif
+
+        uniform vec2 u_res;
+        uniform float u_time;
+
+        // Fast, trig-free procedural film grain (FP16-safe, zero texture lookups)
+        float filmGrain(vec2 fragCoord) {
+          vec2 q = mod(fragCoord, 256.0);
+          vec3 p3 = fract(vec3(q.xyx) * vec3(0.1031, 0.1030, 0.0973));
+          p3 += dot(p3, p3.yzx + vec3(19.19));
+          return fract((p3.x + p3.y) * p3.z);
+        }
+
+        // Analytic oriented silk ribbon: returns vec2(alpha, crestWeight)
+        vec2 evalWave(
+          vec2 p, vec2 offset, vec2 dir,
+          float f1, float a1, float s1,
+          float f2, float a2, float s2,
+          float phase, float side,
+          float crestTight, float glowTight, float maxDist,
+          float envFreq, float envSpeed, float opacity,
+          float t
+        ) {
+          vec2 q = p - offset;
+          float u = dot(q, dir);
+          float v = dot(q, vec2(-dir.y, dir.x));
+
+          float ph1 = u * f1 - t * s1 + phase;
+          float ph2 = u * f2 + t * s2 - phase * 0.65;
+          float w = a1 * sin(ph1) + a2 * cos(ph2);
+          float slope = a1 * f1 * cos(ph1) - a2 * f2 * sin(ph2);
+          float invLen = inversesqrt(1.0 + slope * slope);
+
+          float d = (v - w) * invLen * side;
+
+          float edge  = smoothstep(-0.014, 0.016, d);
+          float dist  = max(d, 0.0);
+          float crest = exp(-dist * crestTight);
+          float glow  = exp(-dist * glowTight) * (1.0 - smoothstep(maxDist * 0.55, maxDist, dist));
+          float env   = 0.55 + 0.45 * sin(u * envFreq - t * envSpeed + phase);
+
+          float alpha = clamp(edge * glow * env * opacity, 0.0, opacity);
+          return vec2(alpha, crest);
+        }
+
+        void main() {
+          vec2 uv = gl_FragCoord.xy / u_res;
+          vec2 p  = (gl_FragCoord.xy - 0.5 * u_res) / u_res.y;
+          float t = u_time;
+
+          // Wave 3 (background): top-left to bottom-center (~-21 deg)
+          vec2 w3 = evalWave(
+            p, vec2(-1.25, 0.04), vec2(0.934, -0.358),
+            0.78, 0.14,  0.40,
+            1.42, 0.05, -0.28,
+            2.1, -1.0,
+            8.5, 4.2, 0.54,
+            0.66, -0.32, 0.68,
+            t
+          );
+
+          // Wave 2 (midground): bottom-center to top-right (~26 deg)
+          vec2 w2 = evalWave(
+            p, vec2(1.12, -0.05), vec2(0.899, 0.438),
+            0.84, 0.15, -0.44,
+            1.50, 0.055, 0.32,
+            1.05, 1.0,
+            9.5, 4.0, 0.56,
+            0.62, 0.36, 0.84,
+            t
+          );
+
+          // Wave 1 (primary foreground): bottom-left to top-right (~18 deg)
+          vec2 w1 = evalWave(
+            p, vec2(-0.32, 0.00), vec2(0.951, 0.309),
+            0.72, 0.17, 0.52,
+            1.36, 0.06, 0.36,
+            0.35, -1.0,
+            10.5, 3.8, 0.60,
+            0.58, 0.42, 0.94,
+            t
+          );
+
+          // Deep luxury royal-blue base anchored on #1D28D8 (vec3 0.114, 0.157, 0.847)
+          vec3 bgDeep  = vec3(0.028, 0.044, 0.255); // velvet midnight sapphire
+          vec3 bgRoyal = vec3(0.088, 0.124, 0.685); // rich royal cobalt
+          float bgLift = clamp(0.25 + 0.65 * uv.x + 0.30 * (1.0 - uv.y), 0.0, 1.0);
+          vec3 col = mix(bgDeep, bgRoyal, bgLift);
+
+          // Wave palettes: rich #1D28D8 body climbing to luminous electric-sapphire silk crests
+          vec3 brandBlue = vec3(0.114, 0.157, 0.847); // #1D28D8
+          vec3 w3Crest   = vec3(0.235, 0.325, 0.960);
+          vec3 w2Trail   = vec3(0.114, 0.157, 0.847);
+          vec3 w2Crest   = vec3(0.365, 0.475, 1.000);
+          vec3 w1Trail   = vec3(0.150, 0.215, 0.905);
+          vec3 w1Crest   = vec3(0.560, 0.670, 1.000);
+
+          col = mix(col, mix(brandBlue, w3Crest, w3.y), w3.x);
+          col = mix(col, mix(w2Trail,   w2Crest, w2.y), w2.x);
+          col = mix(col, mix(w1Trail,   w1Crest, w1.y), w1.x);
+
+          // Subtle velvet edge vignette for depth
+          vec2 v = uv - 0.5;
+          col *= 1.0 - dot(v, v) * 0.42;
+
+          // Fine anodized-silk film grain (prevents dark-blue color banding)
+          float grain = filmGrain(gl_FragCoord.xy) - 0.5;
+          float sheenMask = clamp(w1.x * w1.y + w2.x * w2.y + w3.x * 0.5, 0.0, 1.0);
+          col += grain * mix(0.036, 0.068, sheenMask);
+
+          gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+        }
+      `;
+
+            function compile(type, source) {
+                const shader = gl.createShader(type);
+                gl.shaderSource(shader, source);
+                gl.compileShader(shader);
+                if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+                    gl.deleteShader(shader);
+                    return null;
+                }
+                return shader;
+            }
+
+            const vShader = compile(gl.VERTEX_SHADER, vertSrc);
+            const fShader = compile(gl.FRAGMENT_SHADER, fragSrc);
+            if (!vShader || !fShader) {
+                canvas.remove();
+                return;
+            }
+
+            const program = gl.createProgram();
+            gl.attachShader(program, vShader);
+            gl.attachShader(program, fShader);
+            gl.linkProgram(program);
+            if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+                canvas.remove();
+                return;
+            }
+            gl.useProgram(program);
+
+            const buf = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+
+            const posLoc = gl.getAttribLocation(program, "a_pos");
+            gl.enableVertexAttribArray(posLoc);
+            gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+            const resLoc = gl.getUniformLocation(program, "u_res");
+            const timeLoc = gl.getUniformLocation(program, "u_time");
+
+            const MAX_DPR = 1.5;
+            let width = 0;
+            let height = 0;
+
+            function resize() {
+                const rect = container.getBoundingClientRect();
+                const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+                const w = Math.max(1, Math.round(rect.width * dpr));
+                const h = Math.max(1, Math.round(rect.height * dpr));
+                if (w === width && h === height) return;
+                width = w;
+                height = h;
+                canvas.width = w;
+                canvas.height = h;
+                gl.viewport(0, 0, w, h);
+                gl.uniform2f(resLoc, w, h);
+            }
+
+            resize();
+            if ("ResizeObserver" in window) {
+                new ResizeObserver(resize).observe(container);
+            } else {
+                window.addEventListener("resize", resize, { passive: true });
+            }
+
+            const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+            let rafId = 0;
+            let isVisible = true;
+            let elapsed = 0;
+            let lastTs = 0;
+
+            function draw(timeSeconds) {
+                gl.uniform1f(timeLoc, timeSeconds);
+                gl.drawArrays(gl.TRIANGLES, 0, 3);
+            }
+
+            function tick(ts) {
+                if (!lastTs) lastTs = ts;
+                const dt = Math.min((ts - lastTs) * 0.001, 0.05);
+                lastTs = ts;
+                elapsed += dt;
+
+                draw(elapsed);
+                rafId = requestAnimationFrame(tick);
+            }
+
+            function updateLoopState() {
+                const shouldRun = isVisible && !document.hidden && !reducedMotion.matches;
+                if (shouldRun && !rafId) {
+                    lastTs = 0;
+                    rafId = requestAnimationFrame(tick);
+                } else if (!shouldRun && rafId) {
+                    cancelAnimationFrame(rafId);
+                    rafId = 0;
+                }
+            }
+
+            if ("IntersectionObserver" in window) {
+                new IntersectionObserver(
+                    (entries) => {
+                        isVisible = entries[0].isIntersecting;
+                        updateLoopState();
+                    },
+                    { threshold: 0.01 }
+                ).observe(container);
+            }
+
+            document.addEventListener("visibilitychange", updateLoopState);
+            reducedMotion.addEventListener?.("change", updateLoopState);
+
+            draw(0);
+            updateLoopState();
+        })();
+    </script>
+</body>
+
+</html>

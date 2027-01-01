@@ -43,6 +43,7 @@ import styles from "./ChatSidebar.module.css";
 export type { TaggedCard, TagRequest };
 
 interface ChatSidebarProps {
+  startEmpty?: boolean;
   collapsed: boolean;
   onCollapse: () => void;
   tagRequest?: TagRequest | null | undefined;
@@ -133,6 +134,7 @@ function createTagChipElement(card: TaggedCard): HTMLSpanElement {
 }
 
 export function ChatSidebar({
+  startEmpty = false,
   collapsed,
   onCollapse,
   tagRequest = null,
@@ -143,7 +145,7 @@ export function ChatSidebar({
   const [resizing, setResizing] = useState(false);
   const dragStartRef = useRef<{ x: number; width: number } | null>(null);
 
-  const [title, setTitle] = useState("Tree elbow polish");
+  const [title, setTitle] = useState(startEmpty ? "New chat" : "Tree elbow polish");
   const [isRenaming, setIsRenaming] = useState(false);
   const [renameDraft, setRenameDraft] = useState(title);
   const [isPinned, setIsPinned] = useState(false);
@@ -151,7 +153,7 @@ export function ChatSidebar({
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [isNewThread, setIsNewThread] = useState(false);
+  const [isNewThread, setIsNewThread] = useState(startEmpty);
   const [headerElevated, setHeaderElevated] = useState(false);
 
   const [hasContent, setHasContent] = useState(false);
@@ -428,7 +430,6 @@ export function ChatSidebar({
       });
     }
 
-    setIsNewThread(false);
     setExtraMessages((prev) => [
       ...prev,
       {
@@ -714,7 +715,7 @@ export function ChatSidebar({
         className={styles.body}
         onScroll={(event) => setHeaderElevated(event.currentTarget.scrollTop > 2)}
       >
-        {isNewThread ? (
+        {isNewThread && extraMessages.length === 0 ? (
           <div className={styles.empty}>
             <div className={styles.emptyIcon} aria-hidden="true">
               <SparklesIcon size={18} />
@@ -724,7 +725,8 @@ export function ChatSidebar({
               Ask about your outline, rewrite lesson blocks, or refine quiz items.
             </p>
           </div>
-        ) : (
+        ) : null}
+        {!isNewThread && (
           <>
             <div className={styles.dateDivider}>Today</div>
 
@@ -828,36 +830,35 @@ export function ChatSidebar({
                 </div>
               </div>
             </div>
-
-            {extraMessages.map((msg) => (
-              <div
-                key={msg.id}
-                className={`${styles.msg} ${msg.role === "user" ? styles.msgUser : styles.msgAssistant}`}
-              >
-                <div className={styles.bubble}>
-                  <p className={styles.msgText}>
-                    {msg.segments.map((segment, index) =>
-                      segment.type === "card" ? (
-                        <span
-                          key={`${segment.id}-${index}`}
-                          className={styles.inlineCardTag}
-                          title={segment.title ?? segment.label}
-                        >
-                          <span className={styles.inlineCardTagLabel}>{segment.label}</span>
-                        </span>
-                      ) : (
-                        <span key={`t-${index}`}>{segment.text}</span>
-                      )
-                    )}
-                  </p>
-                </div>
-                <div className={styles.msgMeta}>
-                  <span>{msg.role === "user" ? `You · ${msg.time}` : `Rilet AI · ${msg.time}`}</span>
-                </div>
-              </div>
-            ))}
           </>
         )}
+        {extraMessages.map((msg) => (
+          <div
+            key={msg.id}
+            className={`${styles.msg} ${msg.role === "user" ? styles.msgUser : styles.msgAssistant}`}
+          >
+            <div className={styles.bubble}>
+              <p className={styles.msgText}>
+                {msg.segments.map((segment, index) =>
+                  segment.type === "card" ? (
+                    <span
+                      key={`${segment.id}-${index}`}
+                      className={styles.inlineCardTag}
+                      title={segment.title ?? segment.label}
+                    >
+                      <span className={styles.inlineCardTagLabel}>{segment.label}</span>
+                    </span>
+                  ) : (
+                    <span key={`t-${index}`}>{segment.text}</span>
+                  )
+                )}
+              </p>
+            </div>
+            <div className={styles.msgMeta}>
+              <span>{msg.role === "user" ? `You · ${msg.time}` : `Rilet AI · ${msg.time}`}</span>
+            </div>
+          </div>
+        ))}
       </div>
 
       <div className={styles.composerWrap} ref={composerRef}>

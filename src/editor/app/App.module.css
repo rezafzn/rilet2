@@ -220,16 +220,15 @@
 
 .reopenBtn {
   flex: 0 0 auto;
-  margin-left: auto;
   height: 100%;
-  display: none;
+  display: inline-flex;
   align-items: center;
   gap: var(--space-2);
   padding: 0 var(--space-4);
   border: none;
   border-left: 1px solid var(--border-divider);
   border-radius: 0;
-  background: transparent;
+  background: var(--bg-surface);
   color: var(--text-secondary);
   font-family: var(--font-sans);
   font-size: 12.5px;
@@ -248,10 +247,6 @@
 .reopenBtn:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
-}
-
-.reopenVisible {
-  display: inline-flex;
 }
 
 @media (prefers-reduced-motion: reduce) {

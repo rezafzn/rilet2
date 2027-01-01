@@ -8,7 +8,7 @@ export interface SourceTypeDef {
   key: string;
   label: string;
   placeholder: string;
-  tabIndex?: 0 | 1 | 2;
+  tabIndex?: 1 | 2 | 3;
 }
 
 export interface CitationTabDef {
@@ -41,6 +41,7 @@ export interface CitationEntry {
   peerReviewed: boolean;
   openAccess: boolean;
   addedAt: number;
+  projectIds?: string[];
 }
 
 export const SOURCES_STORAGE_KEY = "sources-bib-entries-v1";
@@ -50,7 +51,7 @@ export const EXTRA_SOURCE_TYPES: SourceTypeDef[] = [
   { key: "artwork", label: "Artwork", placeholder: "Enter artwork title, artist, or museum URL" },
   { key: "arxiv", label: "arXiv Preprint", placeholder: "Enter arXiv ID (e.g. 2401.12345) or URL" },
   { key: "blog-post", label: "Blog Post", placeholder: "Enter blog post URL, title, or author" },
-  { key: "book", label: "Book", placeholder: "Enter ISBN, book title, or author", tabIndex: 1 },
+  { key: "book", label: "Book", placeholder: "Enter ISBN, book title, or author", tabIndex: 2 },
   { key: "book-chapter", label: "Book Chapter", placeholder: "Enter chapter title, book title, or ISBN" },
   { key: "book-review", label: "Book Review", placeholder: "Enter review title, reviewer, or URL" },
   { key: "conference-paper", label: "Conference Paper", placeholder: "Enter paper DOI, title, or proceedings" },
@@ -66,7 +67,7 @@ export const EXTRA_SOURCE_TYPES: SourceTypeDef[] = [
   { key: "hearing", label: "Hearing", placeholder: "Enter hearing title, committee, or URL" },
   { key: "image", label: "Image", placeholder: "Enter image URL, title, or creator" },
   { key: "interview", label: "Interview", placeholder: "Enter interviewee, interviewer, or URL" },
-  { key: "journal", label: "Journal Article", placeholder: "Enter DOI, PMID, or article title", tabIndex: 2 },
+  { key: "journal", label: "Journal Article", placeholder: "Enter DOI, PMID, or article title", tabIndex: 3 },
   { key: "legal-bill", label: "Legal Bill", placeholder: "Enter bill number, jurisdiction, or URL" },
   { key: "legal-case", label: "Legal Case", placeholder: "Enter case name, citation, or docket number" },
   { key: "legislation", label: "Legislation", placeholder: "Enter act/statute title, year, or URL" },
@@ -101,13 +102,14 @@ export const EXTRA_SOURCE_TYPES: SourceTypeDef[] = [
   { key: "treaty", label: "Treaty", placeholder: "Enter treaty title, parties, or year" },
   { key: "tv-radio-broadcast", label: "TV/Radio Broadcast", placeholder: "Enter program title, episode, or network" },
   { key: "video", label: "Video", placeholder: "Enter video URL, title, or creator" },
-  { key: "website", label: "Website", placeholder: "Enter or Paste a URL", tabIndex: 0 },
+  { key: "website", label: "Website", placeholder: "Enter or Paste a URL", tabIndex: 1 },
   { key: "wikipedia-article", label: "Wikipedia Article", placeholder: "Enter Wikipedia URL or article title" },
   { key: "x-twitter-post", label: "X / Twitter Post", placeholder: "Enter X / Twitter post URL or handle" },
   { key: "youtube-video", label: "YouTube Video", placeholder: "Enter YouTube URL or video title" }
 ];
 
 export const DEFAULT_TABS: CitationTabDef[] = [
+  { id: "tab-auto", source: "auto", label: "Auto" },
   { id: "tab-website", source: "website", label: "Website" },
   { id: "tab-book", source: "book", label: "Book" },
   { id: "tab-journal", source: "journal", label: "Journal" },
@@ -115,6 +117,7 @@ export const DEFAULT_TABS: CitationTabDef[] = [
 ];
 
 export const SOURCE_CONFIG: Record<string, { label: string; placeholder: string }> = {
+  auto: { label: "Auto", placeholder: "Paste any URL, DOI, ISBN, or citation" },
   website: { label: "Website", placeholder: "Enter or Paste a URL" },
   book: { label: "Book", placeholder: "Enter ISBN, book title, or author" },
   journal: { label: "Journal", placeholder: "Enter DOI, PMID, or article title" },
@@ -163,6 +166,45 @@ export const FILTER_OPTIONS: { key: FilterKey; label: string }[] = [
 export interface TabPathOptions {
   tail?: number;
   fillBottom?: number;
+}
+
+export function buildAutoUnionPath(
+  tabLeft: number,
+  tabRight: number,
+  yTop: number,
+  yBase: number,
+  rt: number,
+  rb: number,
+  pillLeft: number,
+  pillRight: number,
+  pillBottom: number
+): string {
+  const height = Math.max(8, yBase - yTop);
+  const span = Math.max(2, tabRight - tabLeft);
+  const rTop = Math.max(0, Math.min(rt, span * 0.5, height - 2));
+  const rBot = Math.max(0, Math.min(rb, height - rTop - 2));
+  const pillR = Math.max(0, (pillBottom - yBase) * 0.5);
+  const capL = pillLeft + pillR;
+  const capR = pillRight - pillR;
+  const xFootL = Math.max(capL, tabLeft - rBot);
+  const xFootR = Math.min(capR, tabRight + rBot);
+
+  return [
+    `M ${capL} ${yBase}`,
+    `L ${xFootL} ${yBase}`,
+    `A ${rBot} ${rBot} 0 0 0 ${tabLeft} ${yBase - rBot}`,
+    `L ${tabLeft} ${yTop + rTop}`,
+    `A ${rTop} ${rTop} 0 0 1 ${tabLeft + rTop} ${yTop}`,
+    `L ${tabRight - rTop} ${yTop}`,
+    `A ${rTop} ${rTop} 0 0 1 ${tabRight} ${yTop + rTop}`,
+    `L ${tabRight} ${yBase - rBot}`,
+    `A ${rBot} ${rBot} 0 0 0 ${xFootR} ${yBase}`,
+    `L ${capR} ${yBase}`,
+    `A ${pillR} ${pillR} 0 0 1 ${capR} ${pillBottom}`,
+    `L ${capL} ${pillBottom}`,
+    `A ${pillR} ${pillR} 0 0 1 ${capL} ${yBase}`,
+    "Z"
+  ].join(" ");
 }
 
 export function buildChromeTabPath(

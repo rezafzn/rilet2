@@ -4,7 +4,8 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type KeyboardEvent
+  type KeyboardEvent,
+  type ReactNode
 } from "react";
 import {
   CheckIcon,
@@ -47,6 +48,7 @@ interface DesignWorkspaceProps {
   onChangeColor: (next: ColorState) => void;
   onResetArtifact: () => void;
   onBack: () => void;
+  chatToggle?: ReactNode | undefined;
 }
 
 function isHexColor(value: string): boolean {
@@ -61,7 +63,8 @@ export function DesignWorkspace({
   onChangeArtifact,
   onChangeColor,
   onResetArtifact,
-  onBack
+  onBack,
+  chatToggle
 }: DesignWorkspaceProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const gutterRef = useRef<HTMLDivElement | null>(null);
@@ -305,6 +308,7 @@ export function DesignWorkspace({
             <span>{copied ? "Copied" : "Copy"}</span>
           </button>
         </div>
+        {chatToggle ? <div className={styles.dwChatToggleSlot}>{chatToggle}</div> : null}
       </header>
 
       <div

@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { BellIcon, ChevronDownIcon, CloseIcon, SearchIcon } from "../icons/Icons";
 import { useTooltip } from "../theme/Tooltip";
-import { HOME_NAV_ITEMS, type HomeNavId } from "./data";
+import { HOME_NAV_ITEMS, type HomeNavId, type HomeNavItem } from "./data";
 import styles from "./Home.module.css";
 
 interface HomeSidebarProps {
@@ -20,11 +20,20 @@ export function HomeSidebar({
   const tooltip = useTooltip();
   const [profileOpen, setProfileOpen] = useState(false);
   const [scrollElevated, setScrollElevated] = useState(false);
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>(() => {
+    const initial: Record<string, boolean> = {};
+    for (const item of HOME_NAV_ITEMS) {
+      if (item.children && item.children.length > 0) {
+        initial[item.id] = true;
+      }
+    }
+    return initial;
+  });
 
   const profileTriggerRef = useRef<HTMLButtonElement | null>(null);
   const profileMenuRef = useRef<HTMLUListElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
-  const navRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const navRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!profileOpen) {
@@ -54,16 +63,41 @@ export function HomeSidebar({
   }, [profileOpen]);
 
   const query = searchQuery.trim().toLowerCase();
-  const visibleItems = HOME_NAV_ITEMS.filter(
-    (item) => !query || item.label.toLowerCase().includes(query)
-  );
+  const visibleItems: HomeNavItem[] = [];
+  for (const item of HOME_NAV_ITEMS) {
+    if (!query) {
+      visibleItems.push(item);
+      continue;
+    }
+    const parentMatches = item.label.toLowerCase().includes(query);
+    if (item.children && item.children.length > 0) {
+      const matchingChildren = item.children.filter((child) =>
+        child.label.toLowerCase().includes(query)
+      );
+      if (parentMatches) {
+        visibleItems.push(item);
+      } else if (matchingChildren.length > 0) {
+        visibleItems.push({ ...item, children: matchingChildren });
+      }
+    } else if (parentMatches) {
+      visibleItems.push(item);
+    }
+  }
+
+  const toggleGroup = (id: string) => {
+    setExpandedGroups((prev) => ({ ...prev, [id]: prev[id] === false }));
+  };
 
   const handleNavKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key === "Escape") {
       tooltip.hide();
       return;
     }
-    const activeButtons = navRefs.current.filter((el): el is HTMLButtonElement => el !== null);
+    const activeButtons = navRef.current
+      ? Array.from(navRef.current.querySelectorAll<HTMLButtonElement>("button:not([tabindex='-1'])")).filter(
+          (el) => el.offsetParent !== null
+        )
+      : [];
     const currentIndex = activeButtons.indexOf(document.activeElement as HTMLButtonElement);
     if (currentIndex === -1) {
       return;
@@ -193,46 +227,135 @@ export function HomeSidebar({
           tooltip.hide();
         }}
       >
-        <nav aria-label="Main navigation" onKeyDown={handleNavKeyDown}>
+        <nav ref={navRef} aria-label="Main navigation" onKeyDown={handleNavKeyDown}>
           <ul className={styles.navList}>
-            {visibleItems.map((item, idx) => (
-              <Fragment key={item.id}>
-                {item.dividerBefore && !query ? (
-                  <li className={styles.navDivider} role="separator" aria-hidden="true" />
-                ) : null}
-                <li>
-                  <button
-                    ref={(el) => {
-                      navRefs.current[idx] = el;
-                    }}
-                    type="button"
-                    className={styles.navRow}
-                    aria-current={activeNav === item.id ? "page" : undefined}
-                    onClick={() => {
-                      tooltip.hide();
-                      onSelectNav(item.id);
-                    }}
-                    onMouseEnter={(event) =>
-                      tooltip.show({
-                        text: item.label,
-                        anchor: event.currentTarget,
-                        preferred: "right",
-                        truncateOnly: true
-                      })
-                    }
-                    onMouseLeave={tooltip.hide}
-                  >
-                    <img
-                      className={styles.navIcon}
-                      src={item.iconSrc}
-                      alt=""
-                      aria-hidden="true"
-                    />
-                    <span className={styles.navLabel}>{item.label}</span>
-                  </button>
-                </li>
-              </Fragment>
-            ))}
+            {visibleItems.map((item) => {
+              const hasChildren = Boolean(item.children && item.children.length > 0);
+              const isOpen = query ? true : expandedGroups[item.id] !== false;
+              const hasActiveChild = Boolean(
+                item.children?.some((child) => child.id === activeNav)
+              );
+
+              return (
+                <Fragment key={item.id}>
+                  {item.dividerBefore && !query ? (
+                    <li className={styles.navDivider} role="separator" aria-hidden="true" />
+                  ) : null}
+                  {hasChildren && item.children ? (
+                    <li className={styles.navGroup}>
+                      <button
+                        type="button"
+                        className={`${styles.navRow} ${hasActiveChild ? styles.navRowGroupActive : ""}`}
+                        aria-expanded={isOpen}
+                        aria-controls={`home-nav-group-${item.id}`}
+                        onClick={() => {
+                          tooltip.hide();
+                          toggleGroup(item.id);
+                        }}
+                        onMouseEnter={(event) =>
+                          tooltip.show({
+                            text: item.label,
+                            anchor: event.currentTarget,
+                            preferred: "right",
+                            truncateOnly: true
+                          })
+                        }
+                        onMouseLeave={tooltip.hide}
+                      >
+                        <img
+                          className={`${styles.navIcon} ${styles.navIconFull}`}
+                          src={item.iconSrc}
+                          alt=""
+                          aria-hidden="true"
+                        />
+                        <span className={styles.navLabel}>{item.label}</span>
+                        <ChevronDownIcon className={styles.navChevron} size={14} />
+                      </button>
+
+                      <div
+                        className={styles.navTreePanel}
+                        id={`home-nav-group-${item.id}`}
+                        data-expanded={String(isOpen)}
+                        inert={!isOpen}
+                      >
+                        <div className={styles.navTreePanelInner}>
+                          <ul className={styles.navTreeChildren}>
+                            {item.children.map((child) => {
+                              if (child.id === "citation-manager") {
+                                return null;
+                              }
+                              const childId = child.id;
+                              return (
+                                <li key={childId} className={styles.navTreeItem}>
+                                  <button
+                                    type="button"
+                                    className={styles.navSubRow}
+                                    aria-current={activeNav === childId ? "page" : undefined}
+                                    onClick={() => {
+                                      tooltip.hide();
+                                      onSelectNav(childId);
+                                    }}
+                                    onMouseEnter={(event) =>
+                                      tooltip.show({
+                                        text: child.label,
+                                        anchor: event.currentTarget,
+                                        preferred: "right",
+                                        truncateOnly: true
+                                      })
+                                    }
+                                    onMouseLeave={tooltip.hide}
+                                  >
+                                    <span className={styles.navSubSlot} aria-hidden="true">
+                                      <img
+                                        className={styles.navSubIcon}
+                                        src={child.iconSrc}
+                                        alt=""
+                                      />
+                                    </span>
+                                    <span className={styles.navLabel}>{child.label}</span>
+                                  </button>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        </div>
+                      </div>
+                    </li>
+                  ) : item.id !== "citation-manager" ? (
+                    <li>
+                      <button
+                        type="button"
+                        className={styles.navRow}
+                        aria-current={activeNav === item.id ? "page" : undefined}
+                        onClick={() => {
+                          tooltip.hide();
+                          if (item.id !== "citation-manager") {
+                            onSelectNav(item.id);
+                          }
+                        }}
+                        onMouseEnter={(event) =>
+                          tooltip.show({
+                            text: item.label,
+                            anchor: event.currentTarget,
+                            preferred: "right",
+                            truncateOnly: true
+                          })
+                        }
+                        onMouseLeave={tooltip.hide}
+                      >
+                        <img
+                          className={styles.navIcon}
+                          src={item.iconSrc}
+                          alt=""
+                          aria-hidden="true"
+                        />
+                        <span className={styles.navLabel}>{item.label}</span>
+                      </button>
+                    </li>
+                  ) : null}
+                </Fragment>
+              );
+            })}
           </ul>
         </nav>
       </div>

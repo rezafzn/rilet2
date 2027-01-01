@@ -10,6 +10,7 @@ import { ChatSidebar, type TagRequest } from "../chat/ChatSidebar";
 import {
   buildAppRoutePath,
   closeProjectTab,
+  createLesson,
   createProjectRecord,
   createStarterDocument,
   deleteProject,
@@ -20,7 +21,9 @@ import {
   parseAppRoute,
   readHomeState,
   renameProject,
+  updateLesson,
   writeHomeState,
+  type AppRoute,
   type HomeNavId,
   type HomeState,
   type ProjectKind
@@ -49,6 +52,7 @@ import {
 } from "../toolbar/data";
 import { Toolbar } from "../toolbar/Toolbar";
 import { DesignWorkspace } from "../workspace/DesignWorkspace";
+import { LessonWorkspace } from "../workspace/LessonWorkspace";
 import { SourcesWorkspace } from "../workspace/SourcesWorkspace";
 import styles from "./App.module.css";
 
@@ -82,22 +86,20 @@ function getFixtureBasePath(fixtureUrl: string | undefined): string | undefined 
   return fixtureUrl.slice(0, slashIndex + 1);
 }
 
+function restoreTab(state: HomeState, route: AppRoute): HomeState {
+  const home = { ...state, activeTabId: null };
+  if (route.view === "home") return home;
+  return openProjectTab(home, route.view === "lesson" ? route.lessonId : route.projectId);
+}
+
 export function App() {
   const stageRef = useRef<HTMLElement | null>(null);
+  const selectedTabRef = useRef<HTMLDivElement>(null);
 
   const initialRoute = useMemo(() => parseAppRoute(window.location.pathname), []);
-  const [homeState, setHomeState] = useState<HomeState>(() => {
-    const stored = readHomeState();
-    if (initialRoute.view === "project") {
-      const opened = openProjectTab(stored, initialRoute.projectId);
-      return opened.activeTabId === initialRoute.projectId
-        ? opened
-        : { ...stored, activeTabId: null };
-    }
-    return { ...stored, activeTabId: null };
-  });
+  const [homeState, setHomeState] = useState<HomeState>(() => restoreTab(readHomeState(), initialRoute));
   const [homeNav, setHomeNav] = useState<HomeNavId>(() =>
-    initialRoute.view === "home" ? initialRoute.nav : "recents"
+    initialRoute.view === "home" ? initialRoute.nav : initialRoute.view === "lesson" ? "lesson" : "recents"
   );
   const [homeSearch, setHomeSearch] = useState("");
   const [fixtureDocs, setFixtureDocs] = useState<Record<string, QuizDocument>>({});
@@ -147,17 +149,8 @@ export function App() {
   useEffect(() => {
     const onPopState = () => {
       const route = parseAppRoute(window.location.pathname);
-      if (route.view === "project") {
-        setHomeState((prev) => {
-          const opened = openProjectTab(prev, route.projectId);
-          return opened.activeTabId === route.projectId
-            ? opened
-            : { ...prev, activeTabId: null };
-        });
-      } else {
-        setHomeNav(route.nav);
-        setHomeState((prev) => ({ ...prev, activeTabId: null }));
-      }
+      if (route.view === "home") setHomeNav(route.nav);
+      setHomeState((prev) => restoreTab(prev, route));
       setSelectedBlockIds(new Set());
     };
     window.addEventListener("popstate", onPopState);
@@ -172,8 +165,16 @@ export function App() {
     [homeState.activeTabId, homeState.projects]
   );
 
+  const activeLesson = homeState.lessons.find((lesson) => lesson.id === homeState.activeTabId);
+
   useEffect(() => {
-    const nextPath = activeProject
+    selectedTabRef.current?.scrollIntoView({ inline: "nearest", block: "nearest" });
+  }, [homeState.activeTabId]);
+
+  useEffect(() => {
+    const nextPath = activeLesson
+      ? buildAppRoutePath({ view: "lesson", lessonId: activeLesson.id })
+      : activeProject
       ? buildAppRoutePath({
           view: "project",
           kind: activeProject.kind,
@@ -183,9 +184,9 @@ export function App() {
     if (window.location.pathname !== nextPath) {
       window.history.pushState(null, "", nextPath);
     }
-  }, [activeProject, homeNav]);
+  }, [activeProject, activeLesson, homeNav]);
 
-  const isHomeActive = activeProject === null;
+  const isHomeActive = !activeProject && !activeLesson;
 
   const activeQuiz: QuizDocument | null = useMemo(() => {
     if (!activeProject) {
@@ -265,9 +266,10 @@ export function App() {
   const openTabs = useMemo(
     () =>
       homeState.openTabIds
-        .map((id) => homeState.projects.find((item) => item.id === id))
+        .map((id) => homeState.projects.find((item) => item.id === id)
+          ?? homeState.lessons.find((item) => item.id === id))
         .filter((item): item is NonNullable<typeof item> => item !== undefined),
-    [homeState.openTabIds, homeState.projects]
+    [homeState.openTabIds, homeState.projects, homeState.lessons]
   );
 
   const handleSelectHome = useCallback(() => {
@@ -418,6 +420,18 @@ export function App() {
 
   const projectTitle = activeProject?.title ?? "Functions, Graphs & Interactive Proof";
   const isLoading = activeProject !== null && loadingProjectId === activeProject.id;
+  const chatToggle =
+    !isHomeActive && chatCollapsed ? (
+      <button
+        type="button"
+        className={styles.reopenBtn}
+        aria-label="Open AI chat sidebar"
+        onClick={() => setChatCollapsed(false)}
+      >
+        <PanelRightIcon size={14} />
+        <span>AI Chat</span>
+      </button>
+    ) : null;
 
   return (
     <TooltipProvider>
@@ -441,6 +455,7 @@ export function App() {
               return (
                 <div
                   key={tab.id}
+                  ref={selected ? selectedTabRef : null}
                   className={styles.projectTab}
                   role="tab"
                   tabIndex={0}
@@ -454,12 +469,14 @@ export function App() {
                     }
                   }}
                 >
+                  {"projectIds" in tab && <img src="/icon/ico-page-lesson.svg" width={16} alt="Lesson" />}
                   <span className={styles.projectTabLabel}>{tab.title}</span>
                   <button
                     type="button"
                     className={styles.projectTabClose}
                     aria-label={`Close ${tab.title}`}
-                    title="Close project"
+                    title="Close tab"
+                    onKeyDown={(event) => event.stopPropagation()}
                     onClick={(event) => {
                       event.stopPropagation();
                       handleCloseProjectTab(tab.id);
@@ -480,17 +497,6 @@ export function App() {
               <PlusIcon size={16} />
             </button>
           </div>
-          {!isHomeActive ? (
-            <button
-              type="button"
-              className={`${styles.reopenBtn} ${chatCollapsed ? styles.reopenVisible : ""}`}
-              aria-label="Open AI chat sidebar"
-              onClick={() => setChatCollapsed(false)}
-            >
-              <PanelRightIcon size={14} />
-              <span>AI Chat</span>
-            </button>
-          ) : null}
         </header>
 
         <div className={styles.workspace}>
@@ -504,6 +510,11 @@ export function App() {
               />
               <HomeView
                 activeNav={homeNav}
+                lessons={homeState.lessons}
+                onCreateLesson={() => {
+                  setHomeSearch("");
+                  setHomeState((prev) => createLesson(prev));
+                }}
                 projects={homeState.projects}
                 searchQuery={homeSearch}
                 onOpenProject={handleOpenProject}
@@ -514,6 +525,14 @@ export function App() {
                 onDeleteProject={handleDeleteProject}
               />
             </>
+          ) : activeLesson ? (
+            <LessonWorkspace
+              key={activeLesson.id}
+              lesson={activeLesson}
+              projects={homeState.projects}
+              onOpenProject={handleOpenProject}
+              onChange={(changes) => setHomeState((prev) => updateLesson(prev, activeLesson.id, changes))}
+            />
           ) : (
             <>
               <Sidebar
@@ -541,9 +560,15 @@ export function App() {
                     onChangeColor={handleColorChange}
                     onResetArtifact={handleResetArtifact}
                     onBack={() => setActiveFile("main")}
+                    chatToggle={chatToggle}
                   />
                 ) : activeFile === "sources.bib" ? (
-                  <SourcesWorkspace onBack={() => setActiveFile("main")} />
+                  <SourcesWorkspace
+                    onBack={() => setActiveFile("main")}
+                    chatToggle={chatToggle}
+                    projectId={activeProject?.id}
+                    projects={homeState.projects}
+                  />
                 ) : (
                   <>
                     <Toolbar
@@ -553,6 +578,7 @@ export function App() {
                       onColorChange={handleColorChange}
                       onStyleSnapshot={setStyleSnapshot}
                       onOpenDesignWorkspace={handleOpenDesignWorkspace}
+                      chatToggle={chatToggle}
                     />
                     <QuizWorkspace
                       stageRef={stageRef}

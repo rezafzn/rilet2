@@ -7,6 +7,7 @@ import {
   RenameIcon,
   TrashIcon
 } from "../icons/Icons";
+import { SourcesWorkspace } from "../workspace/SourcesWorkspace";
 import {
   FEATURE_PILLS,
   KIND_ICON_SRC,
@@ -15,12 +16,15 @@ import {
   filterProjects,
   formatRelativeTime,
   type HomeNavId,
+  type LessonRecord,
   type ProjectKind,
   type ProjectRecord
 } from "./data";
 import styles from "./Home.module.css";
 
 interface HomeViewProps {
+  lessons: LessonRecord[];
+  onCreateLesson: () => void;
   activeNav: HomeNavId;
   projects: ProjectRecord[];
   searchQuery: string;
@@ -41,6 +45,8 @@ const KIND_FILTERS: Array<{ id: ProjectKind | "all"; label: string }> = [
 ];
 
 export function HomeView({
+  lessons,
+  onCreateLesson,
   activeNav,
   projects,
   searchQuery,
@@ -419,26 +425,85 @@ export function HomeView({
   }
 
   if (activeNav === "lesson") {
+    const visible = lessons
+      .filter((lesson) => `${lesson.title} ${lesson.description}`.toLowerCase().includes(searchQuery.trim().toLowerCase()))
+      .sort((a, b) => b.updatedAt - a.updatedAt);
     return (
       <main className={styles.workspace} aria-label="Lesson">
         <section className={styles.filesView}>
           <div className={styles.sectionHeader}>
             <div className={styles.sectionHeadingGroup}>
               <h1 className={styles.filesTitle}>Lesson</h1>
-              <span className={styles.sectionCount}>0</span>
+              <span className={styles.sectionCount}>{visible.length}</span>
             </div>
-            <button type="button" className={styles.newProjectBtn}>
+            <button type="button" className={styles.newProjectBtn} onClick={onCreateLesson}>
               <PlusIcon size={14} />
               <span>New Lesson</span>
             </button>
           </div>
 
-          <div className={styles.emptyState}>
-            <p className={styles.emptyTitle}>No lessons yet</p>
-            <p className={styles.emptyHint}>
-              Create your first lesson to organize Riviw, Quiz, Present, and Docs together
-            </p>
-          </div>
+          {visible.length ? (
+            <div className={styles.projectGrid}>
+              {visible.map((lesson) => (
+                <button key={lesson.id} type="button" className={styles.projectCard}
+                  onClick={() => onOpenProject(lesson.id)}>
+                  <span className={styles.cardTop}>
+                    <span className={styles.cardIconWrap}>
+                      <img className={styles.cardIcon} src="/icon/ico-page-lesson.svg" alt="" />
+                    </span>
+                    <span className={styles.sectionCount}>{formatRelativeTime(lesson.updatedAt)}</span>
+                  </span>
+                  <span className={styles.cardTitle}>{lesson.title}</span>
+                  <span className={styles.cardMeta}>
+                    {lesson.projectIds.length} {lesson.projectIds.length === 1 ? "file" : "files"}
+                    {lesson.durationMinutes && <span>{lesson.durationMinutes} min</span>}
+                  </span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className={styles.emptyState}>
+              <p className={styles.emptyTitle}>{lessons.length ? "No matching lessons" : "No lessons yet"}</p>
+              <p className={styles.emptyHint}>
+                {lessons.length ? "Try another search" : "Create your first lesson to organize Riviw, Quiz, Present, and Docs together"}
+              </p>
+            </div>
+          )}
+        </section>
+      </main>
+    );
+  }
+
+  if (activeNav === "citations-papers") {
+    return (
+      <SourcesWorkspace
+        mode="papers"
+        projects={projects}
+      />
+    );
+  }
+
+  if (activeNav === "citations-groups") {
+    return (
+      <main className={styles.workspace} aria-label="Paper Groups">
+        <section className={styles.placeholderView}>
+          <h1 className={styles.workspaceTitle}>Paper Groups</h1>
+          <p className={styles.workspaceHint}>
+            Organize and manage citation collections across your files here
+          </p>
+        </section>
+      </main>
+    );
+  }
+
+  if (activeNav === "citations-duplicates") {
+    return (
+      <main className={styles.workspace} aria-label="Duplicates">
+        <section className={styles.placeholderView}>
+          <h1 className={styles.workspaceTitle}>Duplicates</h1>
+          <p className={styles.workspaceHint}>
+            Review and merge duplicate citations across your files here
+          </p>
         </section>
       </main>
     );

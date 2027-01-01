@@ -3,6 +3,7 @@ import {
   buildAppRoutePath,
   closeProjectTab,
   createDefaultHomeState,
+  createLesson,
   createProjectRecord,
   DEFAULT_PROJECT_ID,
   deleteProject,
@@ -17,10 +18,56 @@ import {
   readHomeState,
   renameProject,
   SYSTEM_TEST_FIXTURE_URL,
-  SYSTEM_TEST_PROJECT_ID
+  SYSTEM_TEST_PROJECT_ID,
+  updateLesson,
+  writeHomeState
 } from "../src/editor/home/data";
 
 describe("home data", () => {
+  it("keeps files when a chapter is removed and clears stale assignments", () => {
+    const state = createLesson(createDefaultHomeState());
+    const id = state.activeTabId!;
+    const grouped = updateLesson(state, id, {
+      projectIds: [DEFAULT_PROJECT_ID, SYSTEM_TEST_PROJECT_ID],
+      chapters: [{ id: "one", title: "Intro" }, { id: "two", title: "Exercises" }],
+      chapterByProject: { [DEFAULT_PROJECT_ID]: "one", [SYSTEM_TEST_PROJECT_ID]: "two", missing: "one" }
+    });
+    const edited = updateLesson(grouped, id, {
+      chapters: [{ id: "two", title: "Practice" }],
+      durationMinutes: -3
+    });
+    expect(edited.lessons[0]).toMatchObject({
+      projectIds: [DEFAULT_PROJECT_ID, SYSTEM_TEST_PROJECT_ID],
+      chapterByProject: { [SYSTEM_TEST_PROJECT_ID]: "two" },
+      durationMinutes: null
+    });
+    expect(edited.lessons[0]?.chapterByProject).toEqual({ [SYSTEM_TEST_PROJECT_ID]: "two" });
+    expect(deleteProject(edited, SYSTEM_TEST_PROJECT_ID).lessons[0]?.chapterByProject).toEqual({});
+    expect(updateLesson(edited, id, { projectIds: [] }).lessons[0]?.chapterByProject).toEqual({});
+  });
+
+  it("opens lessons alongside files and keeps unique references to all four kinds", () => {
+    let state = createDefaultHomeState();
+    const ids: string[] = [];
+    for (const kind of ["riviw", "quiz", "present", "docs"] as const) {
+      const result = createProjectRecord(state, { kind });
+      ids.push(result.project.id);
+      state = result.state;
+    }
+    const opened = createLesson(state);
+    const id = opened.lessons[0]!.id;
+    expect(opened.activeTabId).toBe(id);
+    expect(parseAppRoute(buildAppRoutePath({ view: "lesson", lessonId: id })))
+      .toEqual({ view: "lesson", lessonId: id });
+    const edited = updateLesson(opened, id, { title: "  Optics  ", projectIds: [...ids, ...ids, "missing"] });
+    expect(edited.lessons[0]).toMatchObject({ title: "Optics", projectIds: ids });
+    const closed = closeProjectTab(edited, id);
+    expect(closed.activeTabId).toBe(state.activeTabId);
+    expect(openProjectTab(closed, id).openTabIds).toEqual(opened.openTabIds);
+    expect(deleteProject(edited, ids[0]!).lessons[0]?.projectIds).toEqual(ids.slice(1));
+    expect(updateLesson(edited, id, { projectIds: [] }).projects).toEqual(state.projects);
+  });
+
   it("seeds the default quiz projects with only physics-quiz open and Home active", () => {
     const state = createDefaultHomeState(1_000_000);
     expect(state.projects).toHaveLength(2);
@@ -73,6 +120,25 @@ describe("home data", () => {
         SYSTEM_TEST_PROJECT_ID
       ]);
       expect(state.untitledCount).toBe(2);
+      expect(state.lessons).toEqual([]);
+      const opened = createLesson(state);
+      const saved = updateLesson(opened, opened.activeTabId!, {
+        projectIds: [DEFAULT_PROJECT_ID],
+        description: "Learn about wave motion",
+        durationMinutes: 45,
+        chapters: [{ id: "one", title: "Introduction" }],
+        chapterByProject: { [DEFAULT_PROJECT_ID]: "one" }
+      });
+      writeHomeState(saved);
+      expect(readHomeState()).toEqual(saved);
+      storage.set(HOME_STORAGE_KEY, JSON.stringify({
+        ...saved,
+        lessons: [{ id: opened.activeTabId, title: "Legacy", projectIds: [DEFAULT_PROJECT_ID], updatedAt: 1 }]
+      }));
+      expect(readHomeState().lessons[0]).toMatchObject({
+        title: "Legacy", projectIds: [DEFAULT_PROJECT_ID], chapters: [], chapterByProject: {},
+        description: "", durationMinutes: null
+      });
     } finally {
       Object.defineProperty(globalThis, "window", {
         configurable: true,
@@ -159,6 +225,11 @@ describe("home data", () => {
     expect(buildAppRoutePath({ view: "home", nav: "my-files" })).toBe("/my-files");
     expect(buildAppRoutePath({ view: "home", nav: "lesson" })).toBe("/lesson");
     expect(buildAppRoutePath({ view: "home", nav: "community" })).toBe("/community");
+    expect(buildAppRoutePath({ view: "home", nav: "citations-papers" })).toBe("/citations/papers");
+    expect(buildAppRoutePath({ view: "home", nav: "citations-groups" })).toBe("/citations/groups");
+    expect(buildAppRoutePath({ view: "home", nav: "citations-duplicates" })).toBe(
+      "/citations/duplicates"
+    );
     expect(buildAppRoutePath({ view: "project", kind: "riviw", projectId: "draft-1" })).toBe(
       "/riviw/draft-1"
     );
@@ -177,6 +248,13 @@ describe("home data", () => {
     expect(parseAppRoute("/my-files/")).toEqual({ view: "home", nav: "my-files" });
     expect(parseAppRoute("/lesson")).toEqual({ view: "home", nav: "lesson" });
     expect(parseAppRoute("/community")).toEqual({ view: "home", nav: "community" });
+    expect(parseAppRoute("/citations")).toEqual({ view: "home", nav: "citations-papers" });
+    expect(parseAppRoute("/citations/papers")).toEqual({ view: "home", nav: "citations-papers" });
+    expect(parseAppRoute("/citations/groups")).toEqual({ view: "home", nav: "citations-groups" });
+    expect(parseAppRoute("/citations/duplicates")).toEqual({
+      view: "home",
+      nav: "citations-duplicates"
+    });
     expect(parseAppRoute("/riviw/draft-1")).toEqual({
       view: "project",
       kind: "riviw",

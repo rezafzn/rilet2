@@ -4,19 +4,21 @@
   height: 48px;
   min-height: 48px;
   width: 100%;
+  display: flex;
+  align-items: stretch;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-divider);
   z-index: 100;
 }
 
 .toolbarWrap {
-  width: 100%;
-  flex: 0 0 48px;
-  min-height: 48px;
-  height: 48px;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
   display: flex;
   align-items: stretch;
   justify-content: center;
   background: var(--bg-surface);
-  border-bottom: 1px solid var(--border-divider);
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
@@ -24,6 +26,15 @@
   z-index: 101;
   -webkit-user-select: none;
   user-select: none;
+}
+
+.toolbarChatToggleSlot {
+  flex: 0 0 auto;
+  height: 100%;
+  display: flex;
+  align-items: stretch;
+  position: relative;
+  z-index: 102;
 }
 
 .toolbarDrawerShell {

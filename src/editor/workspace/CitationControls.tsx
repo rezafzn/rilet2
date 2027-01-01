@@ -7,8 +7,8 @@ import styles from "./SourcesWorkspace.module.css";
 export function SourcePicker({ source, onChange }: { source: string; onChange: (key: string) => void }) {
   const trigger = useRef<HTMLButtonElement>(null);
   const [query, setQuery] = useState<string | null>(null);
-  const options = Object.entries(SOURCE_CONFIG).filter(([, item]) =>
-    item.label.toLowerCase().includes(query?.trim().toLowerCase() ?? ""));
+  const options = Object.entries(SOURCE_CONFIG).filter(([key, item]) =>
+    key !== "auto" && item.label.toLowerCase().includes(query?.trim().toLowerCase() ?? ""));
   function close() {
     setQuery(null);
     trigger.current?.focus();

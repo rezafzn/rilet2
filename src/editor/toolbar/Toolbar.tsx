@@ -5,7 +5,8 @@ import {
   useRef,
   useState,
   type FormEvent,
-  type MouseEvent as ReactMouseEvent
+  type MouseEvent as ReactMouseEvent,
+  type ReactNode
 } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -96,6 +97,7 @@ export interface ToolbarProps {
   onColorChange?: ((next: ColorState) => void) | undefined;
   onStyleSnapshot?: ((snapshot: { textStyles: StyleMap; levels: StyleLevel[] }) => void) | undefined;
   onOpenDesignWorkspace?: (() => void) | undefined;
+  chatToggle?: ReactNode | undefined;
 }
 
 function loadInitialLevels(): StyleLevel[] {
@@ -180,7 +182,8 @@ export function Toolbar({
   onArtifactChange,
   onColorChange,
   onStyleSnapshot,
-  onOpenDesignWorkspace
+  onOpenDesignWorkspace,
+  chatToggle
 }: ToolbarProps = {}) {
   const tooltip = useTooltip();
   const [levels, setLevels] = useState<StyleLevel[]>(() => loadInitialLevels());
@@ -895,6 +898,8 @@ export function Toolbar({
           </div>
         </div>
       </div>
+
+      {chatToggle ? <div className={styles.toolbarChatToggleSlot}>{chatToggle}</div> : null}
 
       <div className={styles.toolbarDrawerShell}>
         <div

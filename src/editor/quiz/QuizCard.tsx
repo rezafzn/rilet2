@@ -25,14 +25,12 @@ import {
 } from "../../compiler/index";
 import {
   CheckIcon,
-  CheckSquareIcon,
-  CircleDotIcon,
   CloseIcon,
-  FileTextIcon,
   GripDotsIcon,
   LayersIcon,
   PlusIcon,
-  SlidersIcon
+  SparklesIcon,
+  TerminalIcon
 } from "../icons/Icons";
 import styles from "./QuizCard.module.css";
 
@@ -54,15 +52,13 @@ const CARD_TYPES: CardTypeSpec[] = [
 function renderCardTypeIcon(type: QuizCardType) {
   switch (type) {
     case "markdown":
-      return <FileTextIcon size={14} />;
-    case "multiple_choice":
-      return <CircleDotIcon size={14} />;
-    case "checkboxes":
-      return <CheckSquareIcon size={14} />;
+      return <SparklesIcon size={14} />;
     case "artifact_quiz":
-      return <LayersIcon size={14} />;
     case "interactive_tool":
-      return <SlidersIcon size={14} />;
+      return <LayersIcon size={14} />;
+    case "multiple_choice":
+    case "checkboxes":
+      return <TerminalIcon size={14} />;
   }
 }
 

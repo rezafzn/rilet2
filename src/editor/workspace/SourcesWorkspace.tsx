@@ -10,7 +10,8 @@ import {
   type FocusEvent as ReactFocusEvent,
   type FormEvent,
   type KeyboardEvent,
-  type MouseEvent as ReactMouseEvent
+  type MouseEvent as ReactMouseEvent,
+  type ReactNode
 } from "react";
 import {
   CheckIcon,
@@ -26,8 +27,17 @@ import quizStyles from "../quiz/QuizWorkspace.module.css";
 import type { CitationDraft } from "./CitationDialog";
 import { sourceUrl } from "./citationUrl";
 import { contributorName } from "./citationDetails";
+import type { ProjectRecord } from "../home/data";
+import { AutoWaveGradient } from "./AutoWaveGradient";
 import { EntryList, SourceTypesModal } from "./SourcesPanels";
 import {
+  filterPaperEntries,
+  PapersManager,
+  PapersMetricsBar,
+  type MetricFilter
+} from "./PapersManager";
+import {
+  buildAutoUnionPath,
   buildBibtexForEntries,
   buildChromeTabPath,
   CITATION_STYLES,
@@ -56,7 +66,11 @@ import styles from "./SourcesWorkspace.module.css";
 const CitationDialog = lazy(async () => ({ default: (await import("./CitationDialog")).CitationDialog }));
 
 interface SourcesWorkspaceProps {
-  onBack: () => void;
+  onBack?: (() => void) | undefined;
+  chatToggle?: ReactNode | undefined;
+  mode?: "sources" | "papers" | undefined;
+  projects?: ProjectRecord[] | undefined;
+  projectId?: string | undefined;
 }
 
 type PopoverName = "style" | "sort" | "filter" | null;
@@ -97,16 +111,34 @@ interface Bounds {
   activeLeft: number;
   activeRight: number;
   targetAmber: number;
+  wrapW: number;
+  wrapH: number;
+  stageOffsetX: number;
+  pillLeft: number;
+  pillRight: number;
+  pillTop: number;
+  pillBottom: number;
 }
 
 function getBaseAmberWidth(): number {
   return typeof window !== "undefined" && window.innerWidth <= 560 ? 30 : 40;
 }
 
-export function SourcesWorkspace({ onBack }: SourcesWorkspaceProps) {
+export function SourcesWorkspace({
+  onBack,
+  chatToggle,
+  mode = "sources",
+  projects = [],
+  projectId
+}: SourcesWorkspaceProps) {
+  const isPapers = mode === "papers";
   const workspaceRef = useRef<HTMLElement | null>(null);
+  const stageWrapRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const autoClipPathRef = useRef<SVGPathElement | null>(null);
+  const autoUnionSvgRef = useRef<SVGSVGElement | null>(null);
+  const autoUnionStrokeRef = useRef<SVGPathElement | null>(null);
   const buttonsWrapRef = useRef<HTMLDivElement | null>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const pillRef = useRef<HTMLFormElement | null>(null);
@@ -129,6 +161,7 @@ export function SourcesWorkspace({ onBack }: SourcesWorkspaceProps) {
   const amberHoveredRef = useRef(false);
   const modalOpenRef = useRef(false);
   const activeIndexRef = useRef(0);
+  const isAutoRef = useRef(true);
   const animRef = useRef<AnimState>({
     l: 0,
     r: 0,
@@ -158,9 +191,15 @@ export function SourcesWorkspace({ onBack }: SourcesWorkspaceProps) {
   const [sortDir, setSortDir] = useState<SortDirection>("asc");
   const [activeFilters, setActiveFilters] = useState<Set<FilterKey>>(() => new Set());
   const [openPopover, setOpenPopover] = useState<PopoverName>(null);
-  const [popoverCoords, setPopoverCoords] = useState<PopoverCoords>({ top: 0, left: 0 });
+  const [popoverCoords, setPopoverCoords] = useState<
+    Partial<Record<Exclude<PopoverName, null>, PopoverCoords>>
+  >({});
   const [modalOpen, setModalOpen] = useState(false);
   const [feedback, setFeedback] = useState<FeedbackState | null>(null);
+  const [metricFilter, setMetricFilter] = useState<MetricFilter>("all");
+  const [paperSearch, setPaperSearch] = useState("");
+  const [fileScope, setFileScope] = useState<string>("all");
+  const [selectedPaperIds, setSelectedPaperIds] = useState<Set<string>>(() => new Set());
   const [entries, setEntries] = useState<CitationEntry[]>(() => {
     const saved = readStorage<CitationEntry[]>(SOURCES_STORAGE_KEY, []);
     return Array.isArray(saved) ? saved : [];
@@ -168,6 +207,22 @@ export function SourcesWorkspace({ onBack }: SourcesWorkspaceProps) {
 
   const activeTab = tabs[activeIndex] ?? (DEFAULT_TABS[0] as CitationTabDef);
   const activeSource = activeTab.source;
+  const isAuto = activeSource === "auto";
+  const autoClipId = "cite-auto-union-clip";
+  const [mountAutoLayer, setMountAutoLayer] = useState(isAuto);
+  const [autoVisualOn, setAutoVisualOn] = useState(isAuto);
+
+  useEffect(() => {
+    if (isAuto) {
+      setMountAutoLayer(true);
+      const raf = window.requestAnimationFrame(() => {
+        setAutoVisualOn(true);
+      });
+      return () => window.cancelAnimationFrame(raf);
+    }
+    setAutoVisualOn(false);
+    return undefined;
+  }, [isAuto]);
   const activeConfig = SOURCE_CONFIG[activeSource] ?? {
     label: activeTab.label,
     placeholder: "Enter or Paste a URL"
@@ -179,7 +234,8 @@ export function SourcesWorkspace({ onBack }: SourcesWorkspaceProps) {
 
   useEffect(() => {
     activeIndexRef.current = activeIndex;
-  }, [activeIndex]);
+    isAutoRef.current = (tabs[activeIndex]?.source ?? "auto") === "auto";
+  }, [activeIndex, tabs]);
 
   useEffect(() => {
     modalOpenRef.current = modalOpen;
@@ -237,6 +293,8 @@ export function SourcesWorkspace({ onBack }: SourcesWorkspaceProps) {
     }
 
     const pillRect = pill.getBoundingClientRect();
+    const wrapContainer = stageWrapRef.current;
+    const wrapRect = wrapContainer ? wrapContainer.getBoundingClientRect() : stageRect;
     const cs = window.getComputedStyle(workspace);
     const rt = Number.parseFloat(cs.getPropertyValue("--tab-rt")) || 14;
     const rb = Number.parseFloat(cs.getPropertyValue("--tab-rb")) || 13;
@@ -265,7 +323,14 @@ export function SourcesWorkspace({ onBack }: SourcesWorkspaceProps) {
       shelfRight,
       activeLeft,
       activeRight,
-      targetAmber
+      targetAmber,
+      wrapW: wrapRect.width,
+      wrapH: wrapRect.height,
+      stageOffsetX: stageRect.left - wrapRect.left,
+      pillLeft: pillRect.left - wrapRect.left + 0.5,
+      pillRight: pillRect.right - wrapRect.left - 0.5,
+      pillTop: pillRect.top - wrapRect.top + 0.5,
+      pillBottom: pillRect.bottom - wrapRect.top - 0.5
     };
   }, [tabs.length]);
 
@@ -322,6 +387,25 @@ export function SourcesWorkspace({ onBack }: SourcesWorkspaceProps) {
     });
     activeFill.setAttribute("d", activeGeom.fillD);
     activeStroke.setAttribute("d", activeGeom.strokeD);
+
+    const autoActive = isAutoRef.current;
+    activeFill.style.opacity = autoActive ? "0" : "1";
+    activeStroke.style.opacity = autoActive ? "0" : "1";
+
+    const unionD = buildAutoUnionPath(
+      m.stageOffsetX + anim.l,
+      m.stageOffsetX + anim.r,
+      0.5,
+      m.pillTop,
+      m.rt,
+      m.rb,
+      m.pillLeft,
+      m.pillRight,
+      m.pillBottom
+    );
+    autoClipPathRef.current?.setAttribute("d", unionD);
+    autoUnionSvgRef.current?.setAttribute("viewBox", `0 0 ${m.wrapW} ${m.wrapH}`);
+    autoUnionStrokeRef.current?.setAttribute("d", unionD);
   }, []);
 
   const stepAnim = useCallback(
@@ -481,7 +565,13 @@ export function SourcesWorkspace({ onBack }: SourcesWorkspaceProps) {
     if (top + height > window.innerHeight - margin && rect.top > height + margin) {
       top = rect.top - height - gap;
     }
-    setPopoverCoords({ top, left });
+    setPopoverCoords((prev) => {
+      const current = prev[name];
+      if (current && current.top === top && current.left === left) {
+        return prev;
+      }
+      return { ...prev, [name]: { top, left } };
+    });
   }, []);
 
   const togglePopover = useCallback(
@@ -490,18 +580,24 @@ export function SourcesWorkspace({ onBack }: SourcesWorkspaceProps) {
         if (prev === name) {
           return null;
         }
-        window.requestAnimationFrame(() => computePopoverCoords(name));
+        computePopoverCoords(name);
         return name;
       });
     },
     [computePopoverCoords]
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!openPopover) {
       return;
     }
     computePopoverCoords(openPopover);
+  }, [openPopover, computePopoverCoords]);
+
+  useEffect(() => {
+    if (!openPopover) {
+      return;
+    }
     const onResize = () => computePopoverCoords(openPopover);
     const onClickOutside = (event: MouseEvent) => {
       const target = event.target as Node | null;
@@ -587,6 +683,7 @@ export function SourcesWorkspace({ onBack }: SourcesWorkspaceProps) {
 
       setActiveIndex(index);
       activeIndexRef.current = index;
+      isAutoRef.current = (targetTab?.source ?? "auto") === "auto";
 
       if (resolvedNext !== prevPlaceholder) {
         if (prefersReducedMotion()) {
@@ -625,10 +722,10 @@ export function SourcesWorkspace({ onBack }: SourcesWorkspaceProps) {
 
   const handleSelectExtraSource = useCallback((item: SourceTypeDef) => {
     if (typeof item.tabIndex === "number") {
-      if (item.tabIndex === 0) {
+      if (item.tabIndex === 1) {
         setTabs((prev) =>
           prev.map((tab, idx) =>
-            idx === 0 ? { ...tab, source: "website", label: "Website" } : tab
+            idx === 1 ? { ...tab, source: "website", label: "Website" } : tab
           )
         );
       }
@@ -636,10 +733,10 @@ export function SourcesWorkspace({ onBack }: SourcesWorkspaceProps) {
     } else {
       setTabs((prev) =>
         prev.map((tab, idx) =>
-          idx === 0 ? { ...tab, source: item.key, label: item.label } : tab
+          idx === 1 ? { ...tab, source: item.key, label: item.label } : tab
         )
       );
-      selectTab(0, item.placeholder, false);
+      selectTab(1, item.placeholder, false);
     }
     closeModal(false);
     inputRef.current?.focus();
@@ -672,7 +769,15 @@ export function SourcesWorkspace({ onBack }: SourcesWorkspaceProps) {
       showFeedback("Enter a valid website URL.", "error");
       return;
     }
-    saveEntry(createCitationEntry(raw, activeSource, activeFilters));
+    const inferredSource =
+      activeSource === "auto"
+        ? /\b10\.\d{4,9}\//i.test(raw)
+          ? "journal"
+          : /^\s*(?:isbn[:\s-]*)?(?:\d[\d\s-]{8,}\d|[\d\s-]{9,}[xX])\s*$/i.test(raw)
+            ? "book"
+            : "preformatted"
+        : activeSource;
+    saveEntry(createCitationEntry(raw, inferredSource, activeFilters));
   };
 
   const saveCitation = (fields: CitationDraft) => {
@@ -698,10 +803,76 @@ export function SourcesWorkspace({ onBack }: SourcesWorkspaceProps) {
   };
 
   const saveEntry = (entry: CitationEntry) => {
-    setEntries((prev) => [entry, ...prev]);
+    const taggedEntry: CitationEntry = projectId
+      ? { ...entry, projectIds: [projectId] }
+      : entry;
+    setEntries((prev) => [taggedEntry, ...prev]);
     showFeedback("Citation added");
     setInputValue("");
   };
+
+  const handleToggleProject = useCallback((entryId: string, targetProjectId: string) => {
+    setEntries((prev) =>
+      prev.map((item) => {
+        if (item.id !== entryId) {
+          return item;
+        }
+        const current = Array.isArray(item.projectIds) ? item.projectIds : [];
+        const exists = current.includes(targetProjectId);
+        return {
+          ...item,
+          projectIds: exists
+            ? current.filter((id) => id !== targetProjectId)
+            : [...current, targetProjectId]
+        };
+      })
+    );
+  }, []);
+
+  const handleBulkAssignProject = useCallback(
+    (entryIds: string[], targetProjectId: string) => {
+      const idSet = new Set(entryIds);
+      setEntries((prev) =>
+        prev.map((item) => {
+          if (!idSet.has(item.id)) {
+            return item;
+          }
+          const current = Array.isArray(item.projectIds) ? item.projectIds : [];
+          if (current.includes(targetProjectId)) {
+            return item;
+          }
+          return {
+            ...item,
+            projectIds: [...current, targetProjectId]
+          };
+        })
+      );
+      showFeedback(`Assigned ${entryIds.length} paper${entryIds.length === 1 ? "" : "s"} to file.`);
+    },
+    [showFeedback]
+  );
+
+  const handleBulkRemove = useCallback(
+    (entryIds: string[]) => {
+      const idSet = new Set(entryIds);
+      setEntries((prev) => prev.filter((item) => !idSet.has(item.id)));
+      showFeedback(`Removed ${entryIds.length} citation${entryIds.length === 1 ? "" : "s"}.`);
+    },
+    [showFeedback]
+  );
+
+  const handleCopyEntry = useCallback(
+    async (entry: CitationEntry) => {
+      const text = formatBibliographyText([entry], activeStyle);
+      try {
+        await navigator.clipboard.writeText(text);
+        showFeedback("Citation copied");
+      } catch {
+        showFeedback("Could not copy citation.", "error");
+      }
+    },
+    [activeStyle, showFeedback]
+  );
 
   const handleFileImport = (file: File | undefined) => {
     if (!file) {
@@ -710,7 +881,10 @@ export function SourcesWorkspace({ onBack }: SourcesWorkspaceProps) {
     const reader = new FileReader();
     reader.onload = () => {
       const content = typeof reader.result === "string" ? reader.result : "";
-      const imported = parseImportFile(file.name, content, activeSource);
+      const rawImported = parseImportFile(file.name, content, activeSource);
+      const imported = projectId
+        ? rawImported.map((entry) => ({ ...entry, projectIds: [projectId] }))
+        : rawImported;
       if (imported.length > 0) {
         setEntries((prev) => [...imported, ...prev]);
         showFeedback(
@@ -728,6 +902,75 @@ export function SourcesWorkspace({ onBack }: SourcesWorkspaceProps) {
     () => sortEntries(filterEntries(entries, activeFilters), sortField, sortDir),
     [entries, activeFilters, sortField, sortDir]
   );
+
+  useEffect(() => {
+    setSelectedPaperIds((prev) => {
+      if (prev.size === 0) {
+        return prev;
+      }
+      const existing = new Set(entries.map((item) => item.id));
+      const next = new Set<string>();
+      for (const id of prev) {
+        if (existing.has(id)) {
+          next.add(id);
+        }
+      }
+      return next.size === prev.size ? prev : next;
+    });
+  }, [entries]);
+
+  const filteredPaperEntries = useMemo(
+    () =>
+      isPapers
+        ? filterPaperEntries(visibleEntries, projects, paperSearch, metricFilter, fileScope)
+        : [],
+    [isPapers, visibleEntries, projects, paperSearch, metricFilter, fileScope]
+  );
+
+  const allVisibleSelected =
+    filteredPaperEntries.length > 0 &&
+    filteredPaperEntries.every((entry) => selectedPaperIds.has(entry.id));
+
+  const handleToggleSelectAllPapers = useCallback(() => {
+    if (allVisibleSelected) {
+      setSelectedPaperIds((prev) => {
+        const next = new Set(prev);
+        for (const entry of filteredPaperEntries) {
+          next.delete(entry.id);
+        }
+        return next;
+      });
+    } else {
+      setSelectedPaperIds((prev) => {
+        const next = new Set(prev);
+        for (const entry of filteredPaperEntries) {
+          next.add(entry.id);
+        }
+        return next;
+      });
+    }
+  }, [allVisibleSelected, filteredPaperEntries]);
+
+  const handleToggleSelectPaper = useCallback((id: string) => {
+    setSelectedPaperIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  }, []);
+
+  const hasLocalPaperFilters =
+    paperSearch.trim().length > 0 || metricFilter !== "all" || fileScope !== "all";
+
+  const handleResetPaperFilters = useCallback(() => {
+    setPaperSearch("");
+    setMetricFilter("all");
+    setFileScope("all");
+  }, []);
 
   const handleCopyBib = async () => {
     const payload = formatBibliographyText(visibleEntries, activeStyle);
@@ -869,51 +1112,89 @@ export function SourcesWorkspace({ onBack }: SourcesWorkspaceProps) {
     <section
       ref={workspaceRef}
       className={`${dwStyles.fileWorkspace} ${styles.sourcesWorkspace}`}
-      aria-label="sources.bib"
+      aria-label={isPapers ? "Papers" : "sources.bib"}
     >
       {pendingUrl && (
         <Suspense fallback={<div role="status" className={`${quizStyles.toast} ${quizStyles.toastVisible}`}>Opening citation…</div>}>
-          <CitationDialog url={pendingUrl} initialSource={activeSource}
+          <CitationDialog url={pendingUrl} initialSource={isAuto ? "website" : activeSource}
             onCancel={() => setPendingUrl(null)} onSave={saveCitation} />
         </Suspense>
       )}
-      <header className={dwStyles.dwHeader}>
-        <div className={dwStyles.dwHeaderLeft}>
-          <button
-            type="button"
-            className={dwStyles.dwBackBtn}
-            aria-label="Back to document"
-            {...tip("Back to document")}
-            onClick={onBack}
-          >
-            <ChevronLeftIcon size={15} />
-          </button>
-          <span className={dwStyles.dwTitle}>sources.bib</span>
-        </div>
-        <div className={dwStyles.dwHeaderActions}>
-          <button
-            type="button"
-            className={`${dwStyles.dwBtn} ${dwStyles.dwBtnGhost}`}
-            {...tip("Export bibliography as .bib")}
-            onClick={handleExportBib}
-          >
-            <DownloadIcon size={13} />
-            <span>Export</span>
-          </button>
-          <button
-            type="button"
-            className={`${dwStyles.dwBtn} ${dwStyles.dwBtnPrimary}`}
-            {...tip("Copy formatted bibliography to clipboard")}
-            onClick={() => void handleCopyBib()}
-          >
-            <CopyIcon size={13} />
-            <span>Copy bibliography</span>
-          </button>
-        </div>
-      </header>
+      {!isPapers ? (
+        <header className={dwStyles.dwHeader}>
+          <div className={dwStyles.dwHeaderLeft}>
+            {onBack ? (
+              <button
+                type="button"
+                className={dwStyles.dwBackBtn}
+                aria-label="Back to document"
+                {...tip("Back to document")}
+                onClick={onBack}
+              >
+                <ChevronLeftIcon size={15} />
+              </button>
+            ) : null}
+            <span className={dwStyles.dwTitle}>sources.bib</span>
+          </div>
+          <div className={dwStyles.dwHeaderActions}>
+            <button
+              type="button"
+              className={`${dwStyles.dwBtn} ${dwStyles.dwBtnGhost}`}
+              {...tip("Export bibliography as .bib")}
+              onClick={handleExportBib}
+            >
+              <DownloadIcon size={13} />
+              <span>Export</span>
+            </button>
+            <button
+              type="button"
+              className={`${dwStyles.dwBtn} ${dwStyles.dwBtnPrimary}`}
+              {...tip("Copy formatted bibliography to clipboard")}
+              onClick={() => void handleCopyBib()}
+            >
+              <CopyIcon size={13} />
+              <span>Copy bibliography</span>
+            </button>
+          </div>
+          {chatToggle ? <div className={dwStyles.dwChatToggleSlot}>{chatToggle}</div> : null}
+        </header>
+      ) : null}
 
-      <div className={styles.citeShell} role="region" aria-label="Citation entry bar">
-        <div className={styles.tabZone}>
+      <div
+        className={`${styles.citeShell} ${isPapers ? styles.citeShellFlush : ""}`}
+        role="region"
+        aria-label="Citation entry bar"
+      >
+        <div ref={stageWrapRef} className={styles.citeStageWrap}>
+          <svg className={styles.autoClipDefs} aria-hidden="true">
+            <defs>
+              <clipPath id={autoClipId} clipPathUnits="userSpaceOnUse">
+                <path ref={autoClipPathRef} />
+              </clipPath>
+            </defs>
+          </svg>
+          {mountAutoLayer ? (
+            <AutoWaveGradient
+              clipPathId={autoClipId}
+              visible={autoVisualOn}
+              onExited={() => setMountAutoLayer(false)}
+            />
+          ) : null}
+          {mountAutoLayer ? (
+            <svg
+              ref={autoUnionSvgRef}
+              className={`${styles.autoUnionSvg} ${autoVisualOn ? styles.autoUnionSvgVisible : ""}`}
+              aria-hidden="true"
+            >
+              <path
+                ref={autoUnionStrokeRef}
+                fill="none"
+                stroke="rgba(154, 174, 255, 0.42)"
+                strokeWidth="1"
+              />
+            </svg>
+          ) : null}
+          <div className={`${styles.tabZone} ${isAuto ? styles.tabZoneAuto : ""}`}>
           <span className={styles.citeLabel}>Cite</span>
 
           <div ref={stageRef} className={styles.tabsStage}>
@@ -1022,7 +1303,7 @@ export function SourcesWorkspace({ onBack }: SourcesWorkspaceProps) {
                       id={tab.id}
                       type="button"
                       role="tab"
-                      className={styles.tabBtn}
+                      className={`${styles.tabBtn} ${tab.source === "auto" ? styles.tabBtnAuto : ""}`}
                       aria-selected={selected}
                       aria-controls="cite-panel"
                       tabIndex={selected ? 0 : -1}
@@ -1048,7 +1329,7 @@ export function SourcesWorkspace({ onBack }: SourcesWorkspaceProps) {
         <form
           ref={pillRef}
           id="cite-panel"
-          className={styles.urlPill}
+          className={`${styles.urlPill} ${isAuto ? styles.urlPillAuto : ""}`}
           role="tabpanel"
           aria-labelledby={activeTab.id}
           noValidate
@@ -1125,6 +1406,7 @@ export function SourcesWorkspace({ onBack }: SourcesWorkspaceProps) {
             </button>
           </div>
         </form>
+        </div>
 
         <div className={styles.footerRow}>
           <div className={styles.popoverAnchor}>
@@ -1222,13 +1504,47 @@ export function SourcesWorkspace({ onBack }: SourcesWorkspaceProps) {
         </div>
       </div>
 
+      {isPapers ? (
+        <PapersMetricsBar
+          allEntries={entries}
+          projects={projects}
+          metricFilter={metricFilter}
+          onMetricFilterChange={setMetricFilter}
+          searchQuery={paperSearch}
+          onSearchQueryChange={setPaperSearch}
+          fileScope={fileScope}
+          onFileScopeChange={setFileScope}
+          filteredCount={filteredPaperEntries.length}
+          allVisibleSelected={allVisibleSelected}
+          onToggleSelectAll={handleToggleSelectAllPapers}
+        />
+      ) : null}
+
       <div role="status" aria-live={feedback?.type === "error" ? "assertive" : "polite"}
         className={`${quizStyles.toast} ${feedback ? quizStyles.toastVisible : ""}`}>
         {feedback?.message}
       </div>
-      <div className={styles.citeWorkspaceBody}>
-
-        <EntryList entries={visibleEntries} citationStyle={activeStyle} onRemove={handleRemoveEntry} />
+      <div className={`${styles.citeWorkspaceBody} ${isPapers ? styles.papersWorkspaceBody : ""}`}>
+        {isPapers ? (
+          <PapersManager
+            allCount={entries.length}
+            filteredEntries={filteredPaperEntries}
+            citationStyle={activeStyle}
+            projects={projects}
+            selectedIds={selectedPaperIds}
+            hasLocalFilters={hasLocalPaperFilters}
+            onResetFilters={handleResetPaperFilters}
+            onToggleSelectRow={handleToggleSelectPaper}
+            onClearSelection={() => setSelectedPaperIds(new Set())}
+            onToggleProject={handleToggleProject}
+            onBulkAssignProject={handleBulkAssignProject}
+            onBulkRemove={handleBulkRemove}
+            onRemove={handleRemoveEntry}
+            onCopyEntry={handleCopyEntry}
+          />
+        ) : (
+          <EntryList entries={visibleEntries} citationStyle={activeStyle} onRemove={handleRemoveEntry} />
+        )}
       </div>
 
       <SourceTypesModal
@@ -1244,11 +1560,7 @@ export function SourcesWorkspace({ onBack }: SourcesWorkspaceProps) {
         role="listbox"
         aria-label="Citation styles"
         className={`${styles.citePopover} ${styles.citePopoverStyles} ${openPopover === "style" ? styles.isOpen : ""}`}
-        style={
-          openPopover === "style"
-            ? { top: popoverCoords.top, left: popoverCoords.left }
-            : undefined
-        }
+        style={popoverCoords.style ? { top: popoverCoords.style.top, left: popoverCoords.style.left } : undefined}
       >
         <div className={styles.citePopoverHeading}>{`Popular (${CITATION_STYLES.length})`}</div>
         <div className={styles.citePopoverListScroll}>
@@ -1262,11 +1574,7 @@ export function SourcesWorkspace({ onBack }: SourcesWorkspaceProps) {
         role="menu"
         aria-label="Sort by"
         className={`${styles.citePopover} ${openPopover === "sort" ? styles.isOpen : ""}`}
-        style={
-          openPopover === "sort"
-            ? { top: popoverCoords.top, left: popoverCoords.left }
-            : undefined
-        }
+        style={popoverCoords.sort ? { top: popoverCoords.sort.top, left: popoverCoords.sort.left } : undefined}
       >
         <div className={styles.citePopoverHeading}>Sort by</div>
         {sortItems}
@@ -1278,11 +1586,7 @@ export function SourcesWorkspace({ onBack }: SourcesWorkspaceProps) {
         role="menu"
         aria-label="Lookup filters"
         className={`${styles.citePopover} ${openPopover === "filter" ? styles.isOpen : ""}`}
-        style={
-          openPopover === "filter"
-            ? { top: popoverCoords.top, left: popoverCoords.left }
-            : undefined
-        }
+        style={popoverCoords.filter ? { top: popoverCoords.filter.top, left: popoverCoords.filter.left } : undefined}
       >
         <div className={styles.citePopoverHeading}>Lookup filters</div>
         {filterItems}

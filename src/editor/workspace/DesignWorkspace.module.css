@@ -148,6 +148,14 @@
   min-width: 0;
 }
 
+.dwChatToggleSlot {
+  flex: 0 0 auto;
+  height: 100%;
+  display: flex;
+  align-items: stretch;
+  margin-right: calc(-1 * var(--space-4));
+}
+
 .dwBtn {
   display: inline-flex;
   align-items: center;
