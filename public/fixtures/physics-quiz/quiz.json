@@ -1,0 +1,165 @@
+{
+  "id": "phys-101-intro",
+  "title": "Forces, Energy & Circuits",
+  "subject": "Physics",
+  "language": "en",
+  "version": "1.1.0",
+  "scoring": {
+    "totalPoints": 5,
+    "passingScore": 3,
+    "allowPartialCredit": false
+  },
+  "blocks": [
+    {
+      "id": "q-intro",
+      "index": "01",
+      "kind": "markdown",
+      "variant": "hero",
+      "label": "Markdown",
+      "title": "Forces, Energy & Circuits",
+      "subtitle": "Work through markdown notes, multiple-choice and checkbox checks, and hands-on physics simulations. In Part 2, the interactive artifact itself becomes your answer input.",
+      "tags": [
+        "5 graded blocks",
+        "2 markdown cells",
+        "1 interactive tool"
+      ]
+    },
+    {
+      "id": "q-newton",
+      "index": "02",
+      "kind": "question",
+      "questionType": "multiple_choice",
+      "label": "Multiple Choice",
+      "required": true,
+      "points": 1,
+      "prompt": "A 4 kg box is pushed across a frictionless floor with a net force of 12 N. What is its acceleration?",
+      "description": "Apply Newton's second law (F = m * a) to find the magnitude of acceleration.",
+      "options": [
+        { "value": "a", "key": "A", "label": "2 m/s^2" },
+        { "value": "b", "key": "B", "label": "3 m/s^2" },
+        { "value": "c", "key": "C", "label": "8 m/s^2" },
+        { "value": "d", "key": "D", "label": "48 m/s^2" }
+      ],
+      "answer": "b",
+      "feedback": {
+        "correct": "Correct. Using a = F / m, 12 N / 4 kg = 3 m/s^2.",
+        "incorrect": "Not quite. Divide the net force (12 N) by the mass (4 kg)."
+      }
+    },
+    {
+      "id": "q-projectile",
+      "index": "03",
+      "kind": "question",
+      "questionType": "multiple_choice",
+      "label": "Artifact + Quiz",
+      "required": true,
+      "points": 1,
+      "prompt": "Explore the projectile simulator, then identify which launch angle gives the greatest horizontal range on level ground.",
+      "description": "Keep launch speed constant and compare the range across different angles.",
+      "artifact": {
+        "mode": "context",
+        "title": "Projectile Motion Simulator",
+        "src": "./interactive/projectile-motion.html",
+        "height": 340
+      },
+      "options": [
+        { "value": "a", "key": "A", "label": "30 degrees" },
+        { "value": "b", "key": "B", "label": "45 degrees" },
+        { "value": "c", "key": "C", "label": "60 degrees" },
+        { "value": "d", "key": "D", "label": "90 degrees" }
+      ],
+      "answer": "b",
+      "feedback": {
+        "correct": "Correct. Horizontal range is proportional to sin(2 * angle), which peaks at 45 degrees.",
+        "incorrect": "Check the simulation with a constant speed and compare 30, 45, and 60 degrees."
+      }
+    },
+    {
+      "id": "q-section-2",
+      "index": "04",
+      "kind": "markdown",
+      "variant": "section",
+      "label": "Markdown",
+      "title": "Part 2 — Solve by Interacting",
+      "description": "The next block uses the embedded HTML artifact directly as the answer input. Adjust the controls until you match the target state, then check your work."
+    },
+    {
+      "id": "q-circuit",
+      "index": "05",
+      "kind": "question",
+      "questionType": "interactive_tool",
+      "label": "Interactive Tool",
+      "required": true,
+      "points": 1,
+      "prompt": "Tune the circuit so that the current equals exactly 2.00 A.",
+      "description": "Use the voltage (V) and resistance (R) sliders directly. Any pair where I = V / R = 2.00 A is accepted.",
+      "artifact": {
+        "mode": "input",
+        "title": "Ohm's Law Circuit Simulator",
+        "src": "./interactive/ohms-law-circuit.html",
+        "height": 320,
+        "eventType": "quiz:answer"
+      },
+      "answer": {
+        "field": "current",
+        "target": 2,
+        "tolerance": 0.01,
+        "unit": "A"
+      },
+      "feedback": {
+        "correct": "Correct. With I = V / R = 2.00 A, your circuit matches the target current.",
+        "incorrect": "Not quite yet. Remember Ohm's law: I = V / R. Try setting voltage to double the resistance."
+      }
+    },
+    {
+      "id": "q-pendulum",
+      "index": "06",
+      "kind": "question",
+      "questionType": "multiple_choice",
+      "label": "Artifact + Quiz",
+      "required": true,
+      "points": 1,
+      "prompt": "What happens to the period of a simple pendulum if you quadruple its length (4x) while keeping gravity constant?",
+      "description": "Compare L = 0.50 m and L = 2.00 m in the simulator below.",
+      "artifact": {
+        "mode": "context",
+        "title": "Simple Pendulum Simulator",
+        "src": "./interactive/pendulum-period.html",
+        "height": 360
+      },
+      "options": [
+        { "value": "a", "key": "A", "label": "It is halved" },
+        { "value": "b", "key": "B", "label": "It stays the same" },
+        { "value": "c", "key": "C", "label": "It doubles" },
+        { "value": "d", "key": "D", "label": "It quadruples" }
+      ],
+      "answer": "c",
+      "feedback": {
+        "correct": "Correct. Because T is proportional to sqrt(L), multiplying L by 4 multiplies T by sqrt(4) = 2.",
+        "incorrect": "Try comparing L = 0.50 m and L = 2.00 m in the simulation and watch the period T."
+      }
+    },
+    {
+      "id": "q-multi",
+      "index": "07",
+      "kind": "question",
+      "questionType": "checkboxes",
+      "label": "Checkboxes",
+      "required": true,
+      "points": 1,
+      "prompt": "Which statements about classical mechanics are true?",
+      "description": "Select all that apply.",
+      "options": [
+        { "value": "a", "key": "A", "label": "Doubling speed quadruples kinetic energy when mass is constant." },
+        { "value": "b", "key": "B", "label": "A heavier pendulum bob always has a longer period." },
+        { "value": "c", "key": "C", "label": "Total linear momentum is conserved in an isolated collision." },
+        { "value": "d", "key": "D", "label": "Net force equals mass times acceleration (F = m * a)." }
+      ],
+      "answer": ["a", "c", "d"],
+      "feedback": {
+        "correct": "All three selected. Pendulum period depends on length and gravity, not the mass of the bob.",
+        "incorrect": "Re-check each option: there are 3 true statements."
+      }
+    }
+  ]
+}

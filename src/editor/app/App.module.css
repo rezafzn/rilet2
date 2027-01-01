@@ -1,0 +1,265 @@
+.appShell {
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  overflow: hidden;
+  background: var(--bg-canvas);
+}
+
+.projectTabsBar {
+  flex: 0 0 40px;
+  height: 40px;
+  min-height: 40px;
+  width: 100%;
+  display: flex;
+  align-items: stretch;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border-surface);
+  position: relative;
+  z-index: 120;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.projectTabsHomeWrap {
+  width: var(--space-12);
+  flex: 0 0 var(--space-12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-right: 1px solid var(--border-divider);
+  background: var(--bg-subtle);
+  position: relative;
+}
+
+.projectTabsHomeBtn {
+  width: var(--space-8);
+  height: var(--space-8);
+  border: none;
+  border-radius: var(--radius-row);
+  background: transparent;
+  color: var(--primary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.projectTabsHomeBtn:hover {
+  background: var(--bg-hover);
+}
+
+.projectTabsHomeBtn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.projectTabsHomeBtn svg {
+  width: 16.5px;
+  height: 18px;
+  display: block;
+}
+
+.projectTabsStrip {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: stretch;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.projectTabsStrip::-webkit-scrollbar {
+  display: none;
+}
+
+.projectTab {
+  position: relative;
+  flex: 0 0 auto;
+  max-width: 280px;
+  min-width: 120px;
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-2) 0 var(--space-4);
+  border: none;
+  border-right: 1px solid var(--border-divider);
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.projectTab:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.projectTab[aria-selected="true"] {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.projectTab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--bg-surface);
+  pointer-events: none;
+}
+
+.projectTab:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.projectTabLabel {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.projectTabClose {
+  flex: 0 0 auto;
+  width: var(--space-5);
+  height: var(--space-5);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--icon-default);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.projectTabClose:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.projectTabClose:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.projectTabClose svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+}
+
+.projectTabsAddBtn {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--icon-default);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.projectTabsAddBtn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.projectTabsAddBtn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.projectTabsAddBtn svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.workspace {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: stretch;
+  overflow: hidden;
+  background: var(--bg-canvas);
+}
+
+.canvasStage {
+  flex: 1 1 auto;
+  min-width: 0;
+  position: relative;
+  background: var(--bg-canvas);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0;
+  overflow: hidden;
+}
+
+.reopenBtn {
+  flex: 0 0 auto;
+  margin-left: auto;
+  height: 100%;
+  display: none;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-4);
+  border: none;
+  border-left: 1px solid var(--border-divider);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.reopenBtn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.reopenBtn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.reopenVisible {
+  display: inline-flex;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reopenBtn,
+  .projectTabsHomeBtn,
+  .projectTab,
+  .projectTabClose,
+  .projectTabsAddBtn {
+    transition: none;
+  }
+}

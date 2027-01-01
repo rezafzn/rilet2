@@ -1,0 +1,387 @@
+.floatingBar {
+  position: absolute;
+  right: 12px;
+  top: 0;
+  z-index: 40;
+  width: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+  will-change: transform, opacity;
+  transition: opacity 160ms ease;
+}
+
+.floatingBarAnimating {
+  transition: transform 240ms var(--ease), opacity 160ms ease;
+}
+
+.floatingBarHidden {
+  opacity: 0;
+}
+
+.tab {
+  position: relative;
+  width: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  pointer-events: auto;
+  filter: drop-shadow(-3px 6px 12px rgba(0, 0, 0, 0.045));
+  transform-origin: right center;
+  transform: translate3d(0, 0, 0) scale(1, 1);
+  opacity: 1;
+  will-change: transform, opacity;
+  transition:
+    transform 360ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 220ms ease;
+}
+
+.isCollapsed {
+  pointer-events: none;
+}
+
+.isCollapsed .tab {
+  transform: translate3d(38px, 0, 0) scale(0.32, 0.74);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 270ms cubic-bezier(0.4, 0, 0.2, 1) 35ms,
+    opacity 190ms ease 35ms;
+}
+
+.body .btn,
+.movePill .btn {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  will-change: transform, opacity;
+  transition-property: background-color, color, opacity, transform;
+  transition-timing-function: ease, ease, cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.body .btn:nth-child(1) {
+  transition-duration: 140ms, 140ms, 165ms, 195ms;
+  transition-delay: 0ms, 0ms, 30ms, 30ms;
+}
+
+.body .btn:nth-child(2) {
+  transition-duration: 140ms, 140ms, 160ms, 185ms;
+  transition-delay: 0ms, 0ms, 80ms, 80ms;
+}
+
+.body .btn:nth-child(3) {
+  transition-duration: 140ms, 140ms, 155ms, 180ms;
+  transition-delay: 0ms, 0ms, 126ms, 126ms;
+}
+
+.body .btn:nth-child(4) {
+  transition-duration: 140ms, 140ms, 150ms, 175ms;
+  transition-delay: 0ms, 0ms, 168ms, 168ms;
+}
+
+.body .btn:nth-child(5) {
+  transition-duration: 140ms, 140ms, 145ms, 170ms;
+  transition-delay: 0ms, 0ms, 206ms, 206ms;
+}
+
+.body .btn:nth-child(6) {
+  transition-duration: 140ms, 140ms, 140ms, 165ms;
+  transition-delay: 0ms, 0ms, 240ms, 240ms;
+}
+
+.movePill .btn:nth-child(1) {
+  transition-duration: 140ms, 140ms, 140ms, 165ms;
+  transition-delay: 0ms, 0ms, 255ms, 255ms;
+}
+
+.movePill .btn:nth-child(2) {
+  transition-duration: 140ms, 140ms, 140ms, 165ms;
+  transition-delay: 0ms, 0ms, 285ms, 285ms;
+}
+
+.floatingBar:not(.isCollapsed) .body .btn:active:not(:disabled),
+.floatingBar:not(.isCollapsed) .movePill .btn:active:not(:disabled) {
+  transform: translate3d(0, 0, 0) scale(0.93);
+  transition-duration: 140ms, 140ms, 90ms, 90ms;
+  transition-delay: 0ms, 0ms, 0ms, 0ms;
+}
+
+.isCollapsed .body .btn,
+.isCollapsed .movePill .btn {
+  opacity: 0;
+  transition-property: background-color, color, opacity, transform;
+  transition-duration: 140ms, 140ms, 125ms, 135ms;
+  transition-timing-function: ease, ease, cubic-bezier(0.4, 0, 1, 1), cubic-bezier(0.4, 0, 1, 1);
+  transition-delay: 0ms, 0ms, 0ms, 0ms;
+}
+
+.isCollapsed .body .btn:nth-child(1) {
+  transform: translate3d(16px, 0, 0) scale(0.84);
+}
+
+.isCollapsed .body .btn:nth-child(2) {
+  transform: translate3d(14px, 0, 0) scale(0.84);
+}
+
+.isCollapsed .body .btn:nth-child(3) {
+  transform: translate3d(13px, 0, 0) scale(0.84);
+}
+
+.isCollapsed .body .btn:nth-child(4) {
+  transform: translate3d(12px, 0, 0) scale(0.84);
+}
+
+.isCollapsed .body .btn:nth-child(5) {
+  transform: translate3d(11px, 0, 0) scale(0.84);
+}
+
+.isCollapsed .body .btn:nth-child(6) {
+  transform: translate3d(10px, 0, 0) scale(0.84);
+}
+
+.isCollapsed .movePill .btn {
+  transform: translate3d(10px, 0, 0) scale(0.84);
+}
+
+.shoulder {
+  display: block;
+  width: 44px;
+  overflow: visible;
+  pointer-events: none;
+  flex-shrink: 0;
+}
+
+.shoulderTop {
+  height: 48px;
+}
+
+.shoulderBottom {
+  height: 40px;
+}
+
+.shoulderFill {
+  fill: var(--bg-surface);
+}
+
+.shoulderStroke {
+  fill: none;
+  stroke: var(--border-surface);
+  stroke-width: 1;
+}
+
+.body {
+  width: 44px;
+  background: var(--bg-surface);
+  border-left: 1px solid var(--border-surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 1px 4px 0;
+}
+
+.btn {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: var(--radius-row);
+  background: transparent;
+  color: var(--text-branch);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 140ms ease, color 140ms ease, transform 120ms var(--ease);
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.93);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.btn:disabled {
+  opacity: 0.32;
+  cursor: not-allowed;
+}
+
+.btnEdit:hover:not(:disabled),
+.btnCode:hover:not(:disabled),
+.btnTag:hover:not(:disabled),
+.btnActive {
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.btnDelete {
+  color: #ff6a6d;
+}
+
+.btnDelete:hover:not(:disabled) {
+  background: var(--accent-danger-bg);
+  color: #e11d48;
+}
+
+.btnAdd {
+  color: var(--primary);
+}
+
+.btnAdd:hover:not(:disabled) {
+  background: var(--primary-soft);
+}
+
+.checkBox {
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  border: 1.6px solid var(--text-branch);
+  background: transparent;
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.btnSelect:hover .checkBox {
+  border-color: var(--primary);
+}
+
+.btnSelect[aria-pressed="true"] .checkBox {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.checkBox svg {
+  opacity: 0;
+  transform: scale(0.75);
+  transition: opacity 120ms ease, transform 120ms var(--ease);
+}
+
+.btnSelect[aria-pressed="true"] .checkBox svg {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.movePill {
+  width: 36px;
+  margin: -4px 8px 0 auto;
+  padding: 4px 0;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-surface);
+  border-radius: 999px;
+  box-shadow: -2px 6px 14px -4px rgba(0, 0, 0, 0.08);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  pointer-events: auto;
+  position: relative;
+  z-index: 2;
+  transform-origin: right top;
+  transform: translate3d(0, 0, 0) scale(1, 1);
+  opacity: 1;
+  will-change: transform, opacity;
+  transition:
+    transform 310ms cubic-bezier(0.16, 1, 0.3, 1) 155ms,
+    opacity 220ms ease 155ms;
+}
+
+.isCollapsed .movePill {
+  transform: translate3d(32px, -6px, 0) scale(0.34, 0.58);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 240ms cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 180ms ease;
+}
+
+.movePill .btn {
+  width: 30px;
+  height: 26px;
+  border-radius: 999px;
+  color: var(--text-branch);
+}
+
+.btnUp svg {
+  transform: translateY(1px);
+}
+
+.btnDown svg {
+  transform: translateY(-1px);
+}
+
+.railLine {
+  position: absolute;
+  top: 48px;
+  right: 12px;
+  bottom: 0;
+  width: 1px;
+  z-index: 38;
+  background: var(--border-surface);
+  pointer-events: none;
+}
+
+.scrollRail {
+  position: absolute;
+  top: 48px;
+  right: 0;
+  bottom: 0;
+  width: 12px;
+  z-index: 45;
+  background: var(--bg-surface);
+  border-left: none;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: none;
+}
+
+.scrollThumb {
+  position: absolute;
+  left: 2px;
+  top: 0;
+  width: 6px;
+  min-height: 36px;
+  border-radius: 999px;
+  background: var(--border-line);
+  cursor: grab;
+  will-change: transform;
+  transition: background-color 140ms ease, width 140ms ease, opacity 140ms ease;
+}
+
+.scrollRail:hover .scrollThumb,
+.scrollRailDragging .scrollThumb {
+  background: var(--text-muted);
+  width: 7px;
+}
+
+.scrollRailDragging .scrollThumb {
+  cursor: grabbing;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .floatingBar,
+  .floatingBarAnimating,
+  .tab,
+  .isCollapsed .tab,
+  .movePill,
+  .isCollapsed .movePill,
+  .body .btn,
+  .movePill .btn,
+  .isCollapsed .body .btn,
+  .isCollapsed .movePill .btn {
+    transition: opacity 120ms ease;
+    transition-delay: 0ms;
+  }
+}

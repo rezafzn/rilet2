@@ -1,0 +1,1666 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cite Widget — Chrome Tab Liquid Edition</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@500;600;700&display=swap" rel="stylesheet" />
+    <style>
+        :root {
+            /* Palette calibrated to the reference image */
+            --primary: #2633fe;
+            --primary-hover: #1d29e0;
+            --upload-bg: #747dff;
+            --upload-hover: #5e67ff;
+            --amber: #e5880a;
+            --amber-hover: #cf7904;
+            --amber-stroke: #c47200;
+
+            --canvas: #f7f7f8;
+            --surface: #ffffff;
+            --shelf: #f4f4f6;
+            --hover-fill: #f0f0f3;
+            --active-fill: #e7e7ec;
+
+            --line: #cfcfd4;
+            --line-soft: #e0e0e5;
+
+            --ink: #18181b;
+            --ink-secondary: #52525b;
+            --ink-muted: #71717a;
+            --tooltip-bg: #18181b;
+            --tooltip-ink: #fafafa;
+            --focus-ring: #2563eb;
+            --success: #166534;
+            --error: #b91c1c;
+
+            /* Type & Radii */
+            --font-sans: "Urbanist", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --radius-outer: 36px;
+            --radius-popover: 20px;
+            --radius-pill: 999px;
+
+            /* Chrome Tab Geometry (rt + rb < tab-h guarantees vertical walls) */
+            --tab-h: 44px;
+            --tab-rt: 15px;
+            --tab-rb: 14px;
+            --pill-h: 52px;
+            --ease: cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            min-height: 100%;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            font-weight: 500;
+            letter-spacing: 0.015em;
+            background: var(--canvas);
+            color: var(--ink);
+            display: grid;
+            place-items: center;
+            padding: 32px 16px;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        button {
+            font-family: inherit;
+            letter-spacing: inherit;
+            cursor: pointer;
+        }
+
+        button:focus-visible {
+            outline: 2px solid var(--focus-ring);
+            outline-offset: 2px;
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        .truncate-safe {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            line-height: 1.45;
+            padding-block: 2px;
+        }
+
+        .widget-stack {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            max-width: 640px;
+        }
+
+        /* ============================================
+       Outer Concentric Stadium Shell
+       ============================================ */
+        .cite-shell {
+            position: relative;
+            width: 100%;
+            padding: 14px 16px 16px;
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: var(--radius-outer);
+            box-shadow:
+                0 1px 2px rgba(24, 24, 27, 0.04),
+                0 10px 28px -14px rgba(24, 24, 27, 0.09);
+        }
+
+        /* ============================================
+       Row 1: Google Chrome Tab Bar + Amber Ear
+       ============================================ */
+        .tab-zone {
+            position: relative;
+            z-index: 3;
+            display: flex;
+            align-items: flex-end;
+            min-height: var(--tab-h);
+            padding-left: 12px;
+        }
+
+        .cite-label {
+            display: inline-flex;
+            align-items: center;
+            height: var(--tab-h);
+            padding: 1px 8px 0 4px;
+            font-size: 14.5px;
+            font-weight: 600;
+            line-height: 1;
+            letter-spacing: 0.01em;
+            color: var(--ink);
+            flex-shrink: 0;
+            user-select: none;
+        }
+
+        .tabs-stage {
+            position: relative;
+            flex: 1;
+            min-width: 0;
+            height: var(--tab-h);
+        }
+
+        .tabs-svg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+            pointer-events: none;
+        }
+
+        .tabs-buttons {
+            position: relative;
+            z-index: 3;
+            display: inline-flex;
+            align-items: center;
+            height: 100%;
+            margin-left: var(--tab-rb);
+        }
+
+        /* Grid ghost locks each tab's exact bold width -> zero layout shift on switch */
+        .tab-btn {
+            position: relative;
+            display: inline-grid;
+            place-items: center;
+            height: 100%;
+            padding: 2px 20px 0;
+            border: 0;
+            background: transparent;
+            color: var(--ink-secondary);
+            font-size: 14px;
+            font-weight: 500;
+            line-height: 1;
+            letter-spacing: 0.01em;
+            white-space: nowrap;
+            border-radius: var(--tab-rt) var(--tab-rt) 0 0;
+            transition: color 180ms ease;
+        }
+
+        .tab-btn>span {
+            grid-area: 1 / 1;
+        }
+
+        .tab-btn::after {
+            content: attr(data-label);
+            grid-area: 1 / 1;
+            font-weight: 600;
+            height: 0;
+            visibility: hidden;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .tab-btn:hover {
+            color: var(--ink);
+        }
+
+        .tab-btn[aria-selected="true"] {
+            color: var(--ink);
+            font-weight: 600;
+        }
+
+        .tab-btn:focus-visible {
+            outline: 2px solid var(--focus-ring);
+            outline-offset: -8px;
+            border-radius: 14px;
+        }
+
+        .tab-sep {
+            width: 1px;
+            height: 16px;
+            margin-top: 2px;
+            background: var(--line);
+            flex-shrink: 0;
+            opacity: 1;
+            transition: opacity 160ms ease;
+            pointer-events: none;
+        }
+
+        .tab-sep.is-hidden {
+            opacity: 0;
+        }
+
+        /* Interactive hit area matched to the visible vertical amber Chrome ear */
+        .amber-hit {
+            position: absolute;
+            top: 0;
+            height: var(--tab-h);
+            z-index: 4;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            border-radius: 0 var(--tab-rt) 0 0;
+        }
+
+        .amber-hit:focus-visible {
+            outline: 2px solid var(--focus-ring);
+            outline-offset: -3px;
+            border-radius: 0 var(--tab-rt) 8px 0;
+        }
+
+        /* ============================================
+       Row 2: Full-Pill URL Input with Sliding Text
+       ============================================ */
+        .url-pill {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            height: var(--pill-h);
+            padding: 0 7px 0 22px;
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: var(--radius-pill);
+        }
+
+        /* Caret-only typing focus (preserves liquid curve) */
+        .url-pill:focus,
+        .url-pill:focus-within {
+            border-color: var(--line);
+            box-shadow: none;
+            outline: none;
+        }
+
+        .input-slot {
+            position: relative;
+            flex: 1;
+            min-width: 0;
+            height: 100%;
+        }
+
+        .url-input {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            color: var(--ink);
+            caret-color: var(--primary);
+            font-family: var(--font-sans);
+            font-size: 14.5px;
+            font-weight: 500;
+            line-height: 1.45;
+            letter-spacing: 0.015em;
+            outline: none;
+            box-shadow: none;
+        }
+
+        /* Animated placeholder track takes over visually so switches slide smoothly */
+        .url-input::placeholder {
+            color: transparent;
+        }
+
+        .placeholder-viewport {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            overflow: hidden;
+            pointer-events: none;
+            opacity: 1;
+            transition: opacity 100ms ease;
+        }
+
+        .placeholder-viewport.is-empty-hidden {
+            opacity: 0;
+        }
+
+        .placeholder-item {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            color: var(--ink-muted);
+            font-size: 14.5px;
+            font-weight: 500;
+            line-height: 1.45;
+            letter-spacing: 0.015em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            transform: translateX(0);
+            opacity: 1;
+            transition: transform 280ms var(--ease), opacity 220ms ease;
+        }
+
+        .pill-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        /* Concentric inner controls: (52 - 2*8) = 36px */
+        .btn-upload {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            padding: 0;
+            border: 0;
+            border-radius: var(--radius-pill);
+            background: var(--upload-bg);
+            color: #ffffff;
+            transition: background 140ms ease, transform 140ms var(--ease);
+        }
+
+        .btn-upload:hover {
+            background: var(--upload-hover);
+            transform: scale(1.03);
+        }
+
+        .btn-upload:active {
+            transform: scale(0.96);
+        }
+
+        .btn-entry {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 36px;
+            padding: 0 22px;
+            border: 0;
+            border-radius: var(--radius-pill);
+            background: var(--primary);
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 600;
+            line-height: 1;
+            letter-spacing: 0.015em;
+            white-space: nowrap;
+            transition: background 140ms ease, transform 140ms var(--ease);
+        }
+
+        .btn-entry:hover {
+            background: var(--primary-hover);
+        }
+
+        .btn-entry:active {
+            transform: scale(0.97);
+        }
+
+        /* ============================================
+       Row 3: Style Selector Pill & Filter Trigger
+       ============================================ */
+        .footer-row {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        .popover-anchor {
+            position: relative;
+            min-width: 0;
+        }
+
+        .style-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            height: 40px;
+            max-width: min(380px, 100%);
+            padding: 0 14px 0 18px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius-pill);
+            background: var(--surface);
+            color: var(--ink);
+            font-size: 13.5px;
+            font-weight: 500;
+            transition: background 140ms ease;
+        }
+
+        .style-pill:hover,
+        .style-pill[aria-expanded="true"] {
+            background: var(--shelf);
+        }
+
+        .style-text {
+            min-width: 0;
+            text-align: left;
+        }
+
+        .style-short {
+            font-weight: 600;
+            color: var(--ink);
+        }
+
+        .style-long {
+            font-weight: 500;
+            color: var(--ink-secondary);
+        }
+
+        .caret-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 14px;
+            height: 14px;
+            color: var(--ink-secondary);
+            flex-shrink: 0;
+            transition: transform 200ms var(--ease), color 140ms ease;
+        }
+
+        .style-pill[aria-expanded="true"] .caret-icon {
+            transform: rotate(180deg);
+            color: var(--ink);
+        }
+
+        .filter-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            height: 40px;
+            padding: 0 16px;
+            border: 0;
+            border-radius: var(--radius-pill);
+            background: transparent;
+            color: var(--ink);
+            font-size: 13.5px;
+            font-weight: 500;
+            line-height: 1;
+            flex-shrink: 0;
+            transition: background 140ms ease;
+        }
+
+        .filter-btn:hover {
+            background: var(--hover-fill);
+        }
+
+        .filter-btn[aria-expanded="true"],
+        .filter-btn.has-active {
+            background: var(--active-fill);
+            font-weight: 600;
+        }
+
+        .filter-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 18px;
+            height: 18px;
+            padding: 0 5px;
+            border-radius: var(--radius-pill);
+            background: var(--primary);
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 600;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .filter-badge[hidden] {
+            display: none;
+        }
+
+        /* ============================================
+       Soft Liquid Popovers
+       ============================================ */
+        .popover {
+            position: fixed;
+            z-index: 60;
+            min-width: 224px;
+            padding: 6px;
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: var(--radius-popover);
+            box-shadow:
+                0 12px 32px -6px rgba(24, 24, 27, 0.12),
+                0 2px 6px rgba(24, 24, 27, 0.05);
+            opacity: 0;
+            transform: translateY(-4px) scale(0.98);
+            pointer-events: none;
+            transition: opacity 150ms ease, transform 180ms var(--ease);
+        }
+
+        .popover.is-open {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            pointer-events: auto;
+        }
+
+        .popover--styles {
+            width: 336px;
+            max-width: calc(100vw - 32px);
+        }
+
+        .popover-heading {
+            padding: 6px 12px 4px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            color: var(--ink-muted);
+        }
+
+        .popover-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            width: 100%;
+            min-height: 36px;
+            padding: 0 12px;
+            border: 0;
+            border-radius: 14px;
+            background: transparent;
+            color: var(--ink-secondary);
+            font-size: 13.5px;
+            font-weight: 500;
+            text-align: left;
+            transition: background 140ms ease, color 140ms ease;
+        }
+
+        .popover-item:hover {
+            background: var(--hover-fill);
+            color: var(--ink);
+        }
+
+        .popover-item[aria-selected="true"],
+        .popover-item[aria-checked="true"] {
+            background: var(--active-fill);
+            color: var(--ink);
+            font-weight: 600;
+        }
+
+        .popover-item-text {
+            min-width: 0;
+        }
+
+        .check-slot {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 14px;
+            height: 14px;
+            color: var(--ink);
+            flex-shrink: 0;
+        }
+
+        .popover-sep {
+            height: 1px;
+            margin: 4px 10px;
+            background: var(--line-soft);
+        }
+
+        /* ============================================
+       Detached Pill Feedback Toast
+       ============================================ */
+        .feedback-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            max-width: 100%;
+            padding: 6px 8px 6px 14px;
+            border: 1px solid var(--line-soft);
+            border-radius: var(--radius-pill);
+            background: var(--surface);
+            font-size: 12.5px;
+            font-weight: 500;
+            color: var(--ink-secondary);
+            box-shadow: 0 2px 10px rgba(24, 24, 27, 0.05);
+        }
+
+        .feedback-pill[hidden] {
+            display: none;
+        }
+
+        .feedback-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 999px;
+            background: var(--success);
+            flex-shrink: 0;
+        }
+
+        .feedback-pill.is-error {
+            color: var(--error);
+        }
+
+        .feedback-pill.is-error .feedback-dot {
+            background: var(--error);
+        }
+
+        .feedback-close {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            padding: 0;
+            border: 0;
+            border-radius: 999px;
+            background: transparent;
+            color: var(--ink-muted);
+            flex-shrink: 0;
+            transition: background 140ms ease, color 140ms ease;
+        }
+
+        .feedback-close:hover {
+            background: var(--hover-fill);
+            color: var(--ink);
+        }
+
+        /* ============================================
+       Shared Pill Tooltip (500ms hover / 0ms focus)
+       ============================================ */
+        .liquid-tooltip {
+            position: fixed;
+            z-index: 1000;
+            max-width: 300px;
+            padding: 7px 14px;
+            border-radius: var(--radius-pill);
+            background: var(--tooltip-bg);
+            color: var(--tooltip-ink);
+            font-family: var(--font-sans);
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 1.35;
+            letter-spacing: 0.01em;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16), 0 1px 3px rgba(0, 0, 0, 0.08);
+            pointer-events: none;
+            opacity: 0;
+            transform: translateY(4px);
+            transition: opacity 140ms ease, transform 140ms var(--ease);
+        }
+
+        .liquid-tooltip.is-visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Compact responsive geometry (still maintains vertical walls) */
+        @media (max-width: 560px) {
+            :root {
+                --tab-h: 38px;
+                --tab-rt: 12px;
+                --tab-rb: 11px;
+                --pill-h: 48px;
+                --radius-outer: 30px;
+            }
+
+            .cite-shell {
+                padding: 12px 12px 14px;
+            }
+
+            .tab-zone {
+                padding-left: 6px;
+            }
+
+            .cite-label {
+                font-size: 13px;
+                padding: 1px 6px 0 4px;
+            }
+
+            .tab-btn {
+                padding: 2px 11px 0;
+                font-size: 12.5px;
+            }
+
+            .url-pill {
+                padding: 0 6px 0 16px;
+            }
+
+            .url-input,
+            .placeholder-item {
+                font-size: 13.5px;
+            }
+
+            .btn-upload {
+                width: 34px;
+                height: 34px;
+            }
+
+            .btn-entry {
+                height: 34px;
+                padding: 0 16px;
+                font-size: 13px;
+            }
+
+            .style-pill {
+                max-width: 68%;
+                height: 38px;
+                padding: 0 12px 0 14px;
+                font-size: 12.5px;
+            }
+
+            .filter-btn {
+                height: 38px;
+                padding: 0 12px;
+                font-size: 12.5px;
+            }
+        }
+
+        @media (max-width: 420px) {
+            .cite-label {
+                display: none;
+            }
+
+            .tab-btn {
+                padding: 2px 8px 0;
+                font-size: 11.5px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+
+            *,
+            *::before,
+            *::after {
+                transition: none !important;
+                animation: none !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="widget-stack">
+        <section class="cite-shell" aria-label="Citation entry bar">
+            <!-- Row 1: Google Chrome Folder Tabs + Amber Overflow Tab -->
+            <div class="tab-zone">
+                <span class="cite-label">Cite</span>
+
+                <div class="tabs-stage" id="tabs-stage">
+                    <svg class="tabs-svg" id="tabs-svg" aria-hidden="true">
+                        <!-- Layer 1 (Back): Amber Chrome Overflow Tab -->
+                        <path id="amber-fill" fill="#e5880a" />
+                        <path id="amber-stroke" fill="none" stroke="#c47200" stroke-width="1" stroke-linecap="butt" />
+                        <g id="amber-dots" fill="#ffffff">
+                            <circle cx="0" cy="0" r="2.1" />
+                            <circle cx="0" cy="0" r="2.1" />
+                            <circle cx="0" cy="0" r="2.1" />
+                        </g>
+
+                        <!-- Layer 2 (Middle): Inactive Tab Shelf -->
+                        <path id="shelf-fill" fill="#f4f4f6" />
+                        <path id="shelf-stroke" fill="none" stroke="#cfcfd4" stroke-width="1" stroke-linecap="butt" />
+
+                        <!-- Layer 3 (Front): Sliding Active Chrome Tab -->
+                        <path id="active-fill" fill="#ffffff" />
+                        <path id="active-stroke" fill="none" stroke="#cfcfd4" stroke-width="1" stroke-linecap="butt" />
+                    </svg>
+
+                    <button class="amber-hit" type="button" id="overflow-btn" aria-haspopup="menu" aria-expanded="false"
+                        aria-controls="overflow-menu" aria-label="More source types"
+                        data-tooltip="More source types"></button>
+
+                    <div class="tabs-buttons" id="tabs-buttons" role="tablist" aria-label="Source type">
+                        <button class="tab-btn" type="button" role="tab" id="tab-website" aria-selected="true"
+                            aria-controls="cite-panel" data-index="0" data-source="website"
+                            data-label="Website"><span>Website</span></button>
+                        <span class="tab-sep" aria-hidden="true"></span>
+                        <button class="tab-btn" type="button" role="tab" id="tab-book" aria-selected="false"
+                            aria-controls="cite-panel" tabindex="-1" data-index="1" data-source="book"
+                            data-label="Book"><span>Book</span></button>
+                        <span class="tab-sep" aria-hidden="true"></span>
+                        <button class="tab-btn" type="button" role="tab" id="tab-journal" aria-selected="false"
+                            aria-controls="cite-panel" tabindex="-1" data-index="2" data-source="journal"
+                            data-label="Journal"><span>Journal</span></button>
+                        <span class="tab-sep" aria-hidden="true"></span>
+                        <button class="tab-btn" type="button" role="tab" id="tab-preformatted" aria-selected="false"
+                            aria-controls="cite-panel" tabindex="-1" data-index="3" data-source="preformatted"
+                            data-label="Pre-Formatted"><span>Pre-Formatted</span></button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Row 2: Full-Pill URL Input -->
+            <form class="url-pill" id="cite-panel" role="tabpanel" aria-labelledby="tab-website" novalidate>
+                <div class="input-slot">
+                    <div class="placeholder-viewport" id="placeholder-viewport" aria-hidden="true">
+                        <span class="placeholder-item" id="initial-placeholder">Enter or Paste a URL</span>
+                    </div>
+                    <label class="sr-only" for="cite-input" id="cite-input-label">Enter or Paste a URL</label>
+                    <input id="cite-input" class="url-input" type="text" autocomplete="off" spellcheck="false"
+                        placeholder="Enter or Paste a URL" />
+                </div>
+
+                <input id="file-import" class="sr-only" type="file" accept=".bib,.ris,.txt,.csv" tabindex="-1" />
+
+                <div class="pill-actions">
+                    <button class="btn-upload" type="button" id="upload-btn"
+                        aria-label="Import BibTeX, RIS, or CSV file" data-tooltip="Import file (.bib, .ris, .csv)">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+                            stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M8 9.75V2.75" />
+                            <path d="M5 5.5 8 2.5l3 3" />
+                            <path d="M2.75 10.25v2a1 1 0 0 0 1 1h8.5a1 1 0 0 0 1-1v-2" />
+                        </svg>
+                    </button>
+
+                    <button class="btn-entry" type="submit" id="entry-btn">Entry</button>
+                </div>
+            </form>
+
+            <!-- Row 3: Rounded Citation Style Pill & Filter Trigger -->
+            <div class="footer-row">
+                <div class="popover-anchor">
+                    <button class="style-pill" type="button" id="style-btn" aria-haspopup="listbox"
+                        aria-expanded="false" aria-controls="style-menu" data-tooltip-truncate="true">
+                        <span class="style-text truncate-safe" id="style-text">
+                            <span class="style-short" id="style-short">APA 7</span>
+                            <span class="style-long" id="style-long">(American Psychological Association)</span>
+                        </span>
+                        <span class="caret-icon" aria-hidden="true">
+                            <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
+                                <path
+                                    d="M2.85 5.1c-.45-.45-.13-1.22.5-1.22h7.3c.63 0 .95.77.5 1.22L7.5 8.75a.7.7 0 0 1-1 0L2.85 5.1Z" />
+                            </svg>
+                        </span>
+                    </button>
+                </div>
+
+                <button class="filter-btn" type="button" id="filter-btn" aria-haspopup="menu" aria-expanded="false"
+                    aria-controls="filter-menu">
+                    <span>Filter</span>
+                    <span class="filter-badge" id="filter-badge" hidden>0</span>
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"
+                        stroke-linecap="round" aria-hidden="true">
+                        <path d="M2.25 4.25h11.5" />
+                        <path d="M4.5 8h7" />
+                        <path d="M6.75 11.75h2.5" />
+                    </svg>
+                </button>
+            </div>
+        </section>
+
+        <!-- Detached Pill Feedback -->
+        <div class="feedback-pill" id="feedback-pill" role="status" aria-live="polite" hidden>
+            <span class="feedback-dot" aria-hidden="true"></span>
+            <span class="truncate-safe" id="feedback-text"></span>
+            <button class="feedback-close" type="button" id="feedback-close" aria-label="Dismiss notification">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.75"
+                    stroke-linecap="round" aria-hidden="true">
+                    <path d="M2.5 2.5l7 7M9.5 2.5l-7 7" />
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- Floating Popovers -->
+    <div class="popover" id="overflow-menu" role="menu" aria-labelledby="overflow-btn">
+        <div class="popover-heading">More sources</div>
+        <button class="popover-item" type="button" role="menuitem" data-extra="newspaper">Newspaper Article</button>
+        <button class="popover-item" type="button" role="menuitem" data-extra="video">Online Video</button>
+        <button class="popover-item" type="button" role="menuitem" data-extra="podcast">Podcast Episode</button>
+        <button class="popover-item" type="button" role="menuitem" data-extra="thesis">Thesis / Dissertation</button>
+    </div>
+
+    <div class="popover popover--styles" id="style-menu" role="listbox" aria-label="Citation styles">
+        <div class="popover-heading">Citation style</div>
+        <button class="popover-item" type="button" role="option" aria-selected="true" data-short="APA 7"
+            data-long="(American Psychological Association)">
+            <span class="popover-item-text truncate-safe"><strong>APA 7</strong> (American Psychological
+                Association)</span>
+            <span class="check-slot"></span>
+        </button>
+        <button class="popover-item" type="button" role="option" aria-selected="false" data-short="MLA 9"
+            data-long="(Modern Language Association)">
+            <span class="popover-item-text truncate-safe"><strong>MLA 9</strong> (Modern Language Association)</span>
+            <span class="check-slot"></span>
+        </button>
+        <button class="popover-item" type="button" role="option" aria-selected="false" data-short="Chicago 17"
+            data-long="(Notes & Bibliography)">
+            <span class="popover-item-text truncate-safe"><strong>Chicago 17</strong> (Notes &amp; Bibliography)</span>
+            <span class="check-slot"></span>
+        </button>
+        <button class="popover-item" type="button" role="option" aria-selected="false" data-short="IEEE"
+            data-long="(Institute of Electrical Engineers)">
+            <span class="popover-item-text truncate-safe"><strong>IEEE</strong> (Institute of Electrical
+                Engineers)</span>
+            <span class="check-slot"></span>
+        </button>
+        <button class="popover-item" type="button" role="option" aria-selected="false" data-short="Harvard"
+            data-long="(Author-Date Referencing)">
+            <span class="popover-item-text truncate-safe"><strong>Harvard</strong> (Author-Date Referencing)</span>
+            <span class="check-slot"></span>
+        </button>
+    </div>
+
+    <div class="popover" id="filter-menu" role="menu" aria-labelledby="filter-btn">
+        <div class="popover-heading">Lookup filters</div>
+        <button class="popover-item" type="button" role="menuitemcheckbox" aria-checked="false"
+            data-filter="peer-reviewed">
+            <span>Peer-reviewed only</span>
+            <span class="check-slot"></span>
+        </button>
+        <button class="popover-item" type="button" role="menuitemcheckbox" aria-checked="false"
+            data-filter="open-access">
+            <span>Open access</span>
+            <span class="check-slot"></span>
+        </button>
+        <button class="popover-item" type="button" role="menuitemcheckbox" aria-checked="false"
+            data-filter="auto-metadata">
+            <span>Auto-fetch metadata</span>
+            <span class="check-slot"></span>
+        </button>
+        <div class="popover-sep" aria-hidden="true"></div>
+        <button class="popover-item" type="button" id="filter-reset-btn"
+            style="color: var(--ink-muted); font-size: 12.5px;">Reset filters</button>
+    </div>
+
+    <script>
+        (() => {
+            const CHECK_SVG = `<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.75 7.25 5.5 10l5.75-6"/></svg>`;
+
+            const SOURCES = {
+                website: { label: "Website", placeholder: "Enter or Paste a URL" },
+                book: { label: "Book", placeholder: "Enter ISBN, book title, or author" },
+                journal: { label: "Journal", placeholder: "Enter DOI, PMID, or article title" },
+                preformatted: { label: "Pre-Formatted", placeholder: "Paste a pre-formatted citation" },
+                newspaper: { label: "Newspaper Article", placeholder: "Enter headline, author, or article URL" },
+                video: { label: "Online Video", placeholder: "Enter YouTube, Vimeo, or video URL" },
+                podcast: { label: "Podcast Episode", placeholder: "Enter episode URL, show, or title" },
+                thesis: { label: "Thesis / Dissertation", placeholder: "Enter repository URL, title, or author" },
+            };
+
+            const stage = document.getElementById("tabs-stage");
+            const svg = document.getElementById("tabs-svg");
+            const buttonsWrap = document.getElementById("tabs-buttons");
+            const tabs = Array.from(document.querySelectorAll(".tab-btn"));
+            const seps = Array.from(document.querySelectorAll(".tab-sep"));
+            const urlPill = document.getElementById("cite-panel");
+
+            const amberFill = document.getElementById("amber-fill");
+            const amberStroke = document.getElementById("amber-stroke");
+            const amberDots = Array.from(document.querySelectorAll("#amber-dots circle"));
+            const shelfFill = document.getElementById("shelf-fill");
+            const shelfStroke = document.getElementById("shelf-stroke");
+            const activeFill = document.getElementById("active-fill");
+            const activeStroke = document.getElementById("active-stroke");
+
+            const overflowBtn = document.getElementById("overflow-btn");
+            const overflowMenu = document.getElementById("overflow-menu");
+            const citeInput = document.getElementById("cite-input");
+            const citeInputLabel = document.getElementById("cite-input-label");
+            const placeholderViewport = document.getElementById("placeholder-viewport");
+            const uploadBtn = document.getElementById("upload-btn");
+            const fileImport = document.getElementById("file-import");
+
+            const styleBtn = document.getElementById("style-btn");
+            const styleMenu = document.getElementById("style-menu");
+            const styleText = document.getElementById("style-text");
+            const styleShortEl = document.getElementById("style-short");
+            const styleLongEl = document.getElementById("style-long");
+
+            const filterBtn = document.getElementById("filter-btn");
+            const filterMenu = document.getElementById("filter-menu");
+            const filterBadge = document.getElementById("filter-badge");
+            const filterResetBtn = document.getElementById("filter-reset-btn");
+
+            const feedbackPill = document.getElementById("feedback-pill");
+            const feedbackText = document.getElementById("feedback-text");
+            const feedbackClose = document.getElementById("feedback-close");
+
+            const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+            let activeIndex = 0;
+            let activeSource = "website";
+            let amberHovered = false;
+            let activeStyle = {
+                short: "APA 7",
+                long: "(American Psychological Association)",
+            };
+
+            /* ============================================
+               Google Chrome Tab Arc Geometry Engine
+               (vertical walls + convex top corners + concave bottom fillets)
+               ============================================ */
+            const anim = {
+                l: 0,
+                r: 0,
+                tl: 0,
+                tr: 0,
+                dir: 1,
+                amber: 42,
+                tAmber: 42,
+                ready: false,
+                raf: 0,
+                lastTime: 0,
+            };
+
+            function getTabMetrics() {
+                const cs = getComputedStyle(document.documentElement);
+                return {
+                    rt: parseFloat(cs.getPropertyValue("--tab-rt")) || 15,
+                    rb: parseFloat(cs.getPropertyValue("--tab-rb")) || 14,
+                };
+            }
+
+            function getBaseAmberWidth() {
+                return window.innerWidth <= 560 ? 30 : 42;
+            }
+
+            function buildChromeTabPath(left, right, yTop, yBase, rt, rb, options = {}) {
+                const height = Math.max(8, yBase - yTop);
+                const span = Math.max(2, right - left);
+                const rTop = Math.max(0, Math.min(rt, span * 0.5, height - 2));
+                const rBot = Math.max(0, Math.min(rb, height - rTop - 2));
+
+                const xFootL = left - rBot;
+                const xFootR = right + rBot;
+
+                const contour = [
+                    `M ${xFootL} ${yBase}`,
+                    `A ${rBot} ${rBot} 0 0 0 ${left} ${yBase - rBot}`,
+                    `L ${left} ${yTop + rTop}`,
+                    `A ${rTop} ${rTop} 0 0 1 ${left + rTop} ${yTop}`,
+                    `L ${right - rTop} ${yTop}`,
+                    `A ${rTop} ${rTop} 0 0 1 ${right} ${yTop + rTop}`,
+                    `L ${right} ${yBase - rBot}`,
+                    `A ${rBot} ${rBot} 0 0 0 ${xFootR} ${yBase}`,
+                ];
+
+                const tail = options.tail || 0;
+                const strokeD = tail
+                    ? [
+                        `M ${xFootL - tail} ${yBase}`,
+                        `L ${xFootL} ${yBase}`,
+                        ...contour.slice(1),
+                        `L ${xFootR + tail} ${yBase}`,
+                    ].join(" ")
+                    : contour.join(" ");
+
+                const fillBottom = options.fillBottom ?? yBase;
+                const fillD = [
+                    ...contour,
+                    `L ${xFootR} ${fillBottom}`,
+                    `L ${xFootL} ${fillBottom}`,
+                    "Z",
+                ].join(" ");
+
+                return { strokeD, fillD };
+            }
+
+            function measureBounds() {
+                const stageRect = stage.getBoundingClientRect();
+                const pillRect = urlPill.getBoundingClientRect();
+                const wrapLeft = buttonsWrap.offsetLeft;
+                const yTop = 0.5;
+                const yBase = Math.max(24, pillRect.top - stageRect.top) + 0.5;
+                const { rt, rb } = getTabMetrics();
+
+                const shelfLeft = wrapLeft;
+                const lastTab = tabs[tabs.length - 1];
+                const shelfRight = wrapLeft + lastTab.offsetLeft + lastTab.offsetWidth;
+
+                const activeTab = tabs[activeIndex];
+                const activeLeft = wrapLeft + activeTab.offsetLeft;
+                const activeRight = activeLeft + activeTab.offsetWidth;
+
+                /* Keep amber tab's right bottom fillet on the flat top edge of the URL pill */
+                const pillRadius = pillRect.height / 2;
+                const pillFlatRight = (pillRect.right - stageRect.left) - pillRadius;
+                const maxAmber = Math.max(24, pillFlatRight - shelfRight - rb - 4);
+                const baseAmber = Math.min(getBaseAmberWidth(), maxAmber);
+                const expand = amberHovered || overflowMenu.classList.contains("is-open") ? 6 : 0;
+                const targetAmber = Math.min(baseAmber + expand, maxAmber);
+
+                return {
+                    w: stageRect.width,
+                    h: stageRect.height,
+                    yTop,
+                    yBase,
+                    rt,
+                    rb,
+                    shelfLeft,
+                    shelfRight,
+                    activeLeft,
+                    activeRight,
+                    targetAmber,
+                };
+            }
+
+            function drawSVG(m) {
+                svg.setAttribute("viewBox", `0 0 ${m.w} ${m.h}`);
+
+                /* 1. Peeking Amber Chrome Tab (behind shelf) */
+                const amberLeft = Math.max(m.shelfLeft + 4, m.shelfRight - 24);
+                const amberRight = m.shelfRight + anim.amber;
+                const amberGeom = buildChromeTabPath(amberLeft, amberRight, m.yTop, m.yBase - 0.5, m.rt, m.rb, {
+                    fillBottom: m.yBase,
+                });
+                amberFill.setAttribute("d", amberGeom.fillD);
+                amberStroke.setAttribute("d", amberGeom.strokeD);
+
+                /* Center 3 vertical dots right inside the straight vertical amber band */
+                const dotX = m.shelfRight + anim.amber * 0.5;
+                const midY = (m.yTop + m.yBase) * 0.5;
+                const dotGap = m.h < 40 ? 5.6 : 6.4;
+                amberDots[0].setAttribute("cx", dotX);
+                amberDots[0].setAttribute("cy", midY - dotGap);
+                amberDots[1].setAttribute("cx", dotX);
+                amberDots[1].setAttribute("cy", midY);
+                amberDots[2].setAttribute("cx", dotX);
+                amberDots[2].setAttribute("cy", midY + dotGap);
+
+                /* Hit area covers the visible amber ear */
+                overflowBtn.style.left = `${m.shelfRight}px`;
+                overflowBtn.style.width = `${Math.max(24, anim.amber + m.rb)}px`;
+
+                /* 2. Continuous Inactive Chrome Tab Shelf */
+                const shelfGeom = buildChromeTabPath(m.shelfLeft, m.shelfRight, m.yTop, m.yBase, m.rt, m.rb, {
+                    fillBottom: m.yBase,
+                });
+                shelfFill.setAttribute("d", shelfGeom.fillD);
+                shelfStroke.setAttribute("d", shelfGeom.strokeD);
+
+                /* 3. Sliding Active Chrome Tab (drops 2.5px into URL pill to erase border cleanly) */
+                const activeGeom = buildChromeTabPath(anim.l, anim.r, m.yTop, m.yBase, m.rt, m.rb, {
+                    fillBottom: m.yBase + 2.5,
+                    tail: 1.5,
+                });
+                activeFill.setAttribute("d", activeGeom.fillD);
+                activeStroke.setAttribute("d", activeGeom.strokeD);
+            }
+
+            function stepAnim(now) {
+                const dt = Math.min(0.05, (now - (anim.lastTime || now)) / 1000);
+                anim.lastTime = now;
+
+                /* Asymmetric liquid glide: leading edge pulls slightly faster than trailing edge */
+                const kLead = 26;
+                const kTrail = 16;
+                const kLeft = anim.dir < 0 ? kLead : kTrail;
+                const kRight = anim.dir > 0 ? kLead : kTrail;
+
+                const fL = prefersReduced ? 1 : 1 - Math.exp(-kLeft * dt);
+                const fR = prefersReduced ? 1 : 1 - Math.exp(-kRight * dt);
+                const fA = prefersReduced ? 1 : 1 - Math.exp(-22 * dt);
+
+                anim.l += (anim.tl - anim.l) * fL;
+                anim.r += (anim.tr - anim.r) * fR;
+                anim.amber += (anim.tAmber - anim.amber) * fA;
+
+                const m = measureBounds();
+                drawSVG(m);
+
+                const done =
+                    Math.abs(anim.tl - anim.l) < 0.08 &&
+                    Math.abs(anim.tr - anim.r) < 0.08 &&
+                    Math.abs(anim.tAmber - anim.amber) < 0.08;
+
+                if (done) {
+                    anim.l = anim.tl;
+                    anim.r = anim.tr;
+                    anim.amber = anim.tAmber;
+                    drawSVG(m);
+                    anim.raf = 0;
+                    anim.lastTime = 0;
+                } else {
+                    anim.raf = requestAnimationFrame(stepAnim);
+                }
+            }
+
+            function syncGeometry(snap = false) {
+                const m = measureBounds();
+                if (m.activeLeft !== anim.tl) {
+                    anim.dir = m.activeLeft > anim.l ? 1 : -1;
+                }
+                anim.tl = m.activeLeft;
+                anim.tr = m.activeRight;
+                anim.tAmber = m.targetAmber;
+
+                if (!anim.ready || snap || prefersReduced) {
+                    anim.ready = true;
+                    anim.l = anim.tl;
+                    anim.r = anim.tr;
+                    anim.amber = anim.tAmber;
+                    drawSVG(m);
+                    return;
+                }
+
+                if (!anim.raf) {
+                    anim.lastTime = performance.now();
+                    anim.raf = requestAnimationFrame(stepAnim);
+                }
+            }
+
+            function syncSeparators() {
+                seps.forEach((sep, idx) => {
+                    const hide = activeIndex === idx || activeIndex === idx + 1;
+                    sep.classList.toggle("is-hidden", hide);
+                });
+            }
+
+            /* Sliding Placeholder Transition inside the URL Pill */
+            function slidePlaceholder(newText, direction) {
+                const currentItems = Array.from(placeholderViewport.querySelectorAll(".placeholder-item"));
+
+                /* Clean up extra stale exiting spans on rapid clicks */
+                currentItems.slice(0, -1).forEach((el) => el.remove());
+
+                const activeSpan = currentItems[currentItems.length - 1];
+                if (activeSpan && activeSpan.textContent === newText) return;
+
+                if (prefersReduced || !activeSpan) {
+                    placeholderViewport.innerHTML = "";
+                    const instant = document.createElement("span");
+                    instant.className = "placeholder-item";
+                    instant.textContent = newText;
+                    placeholderViewport.appendChild(instant);
+                    return;
+                }
+
+                const shift = 22 * (direction || 1);
+                const incoming = document.createElement("span");
+                incoming.className = "placeholder-item";
+                incoming.textContent = newText;
+                incoming.style.transform = `translateX(${shift}px)`;
+                incoming.style.opacity = "0";
+                placeholderViewport.appendChild(incoming);
+
+                /* Force reflow before kicking off simultaneous exit/enter slide */
+                void incoming.offsetWidth;
+
+                activeSpan.style.transform = `translateX(${-shift}px)`;
+                activeSpan.style.opacity = "0";
+                incoming.style.transform = "translateX(0)";
+                incoming.style.opacity = "1";
+
+                setTimeout(() => {
+                    if (activeSpan.parentNode === placeholderViewport) {
+                        activeSpan.remove();
+                    }
+                }, 320);
+            }
+
+            function syncPlaceholderVisibility() {
+                placeholderViewport.classList.toggle("is-empty-hidden", citeInput.value.length > 0);
+            }
+
+            citeInput.addEventListener("input", syncPlaceholderVisibility);
+
+            /* Amber ear hover / open state */
+            function setAmberTone(active) {
+                amberFill.setAttribute("fill", active ? "#cf7904" : "#e5880a");
+                amberStroke.setAttribute("stroke", active ? "#b86b00" : "#c47200");
+            }
+
+            overflowBtn.addEventListener("mouseenter", () => {
+                amberHovered = true;
+                setAmberTone(true);
+                syncGeometry();
+            });
+
+            overflowBtn.addEventListener("mouseleave", () => {
+                amberHovered = false;
+                setAmberTone(overflowMenu.classList.contains("is-open"));
+                syncGeometry();
+            });
+
+            /* ============================================
+               Shared Pill Tooltip (500ms hover / 0ms focus)
+               ============================================ */
+            const tooltip = document.createElement("div");
+            tooltip.className = "liquid-tooltip";
+            tooltip.setAttribute("role", "tooltip");
+            document.body.appendChild(tooltip);
+
+            let tipTimer = null;
+            let tipTarget = null;
+
+            function hideTooltip() {
+                clearTimeout(tipTimer);
+                tipTimer = null;
+                tipTarget = null;
+                tooltip.classList.remove("is-visible");
+            }
+
+            function showTooltip(el, text) {
+                if (!text) return;
+                tipTarget = el;
+                tooltip.textContent = text;
+                tooltip.style.left = "-9999px";
+                tooltip.style.top = "-9999px";
+                tooltip.style.visibility = "hidden";
+                tooltip.classList.add("is-visible");
+                const tipRect = tooltip.getBoundingClientRect();
+                tooltip.classList.remove("is-visible");
+                tooltip.style.visibility = "";
+
+                const rect = el.getBoundingClientRect();
+                const gap = 8;
+                const margin = 8;
+                let top = rect.top - tipRect.height - gap;
+                if (top < margin) top = rect.bottom + gap;
+                const left = Math.max(
+                    margin,
+                    Math.min(rect.left + rect.width / 2 - tipRect.width / 2, window.innerWidth - tipRect.width - margin)
+                );
+                tooltip.style.left = `${left}px`;
+                tooltip.style.top = `${top}px`;
+
+                requestAnimationFrame(() => {
+                    if (tipTarget === el) tooltip.classList.add("is-visible");
+                });
+            }
+
+            function getTooltipText(el) {
+                if (el.dataset.tooltipTruncate === "true") {
+                    const isOverflowed = styleText.scrollWidth > styleText.clientWidth + 1;
+                    return isOverflowed ? `${activeStyle.short} ${activeStyle.long}` : "";
+                }
+                return el.dataset.tooltip || "";
+            }
+
+            document.querySelectorAll("[data-tooltip], [data-tooltip-truncate]").forEach((el) => {
+                el.addEventListener("mouseenter", () => {
+                    clearTimeout(tipTimer);
+                    const text = getTooltipText(el);
+                    if (!text) return;
+                    tipTimer = setTimeout(() => showTooltip(el, text), 500);
+                });
+                el.addEventListener("mouseleave", hideTooltip);
+                el.addEventListener("focus", () => {
+                    if (!el.matches(":focus-visible")) return;
+                    const text = getTooltipText(el);
+                    if (!text) return;
+                    clearTimeout(tipTimer);
+                    showTooltip(el, text);
+                });
+                el.addEventListener("blur", hideTooltip);
+                el.addEventListener("pointerdown", hideTooltip);
+            });
+
+            /* ============================================
+               Popovers
+               ============================================ */
+            const popovers = [
+                { btn: overflowBtn, menu: overflowMenu, align: "right" },
+                { btn: styleBtn, menu: styleMenu, align: "left" },
+                { btn: filterBtn, menu: filterMenu, align: "right" },
+            ];
+
+            function positionPopover(btn, menu, align) {
+                const rect = btn.getBoundingClientRect();
+                const margin = 12;
+                const gap = 8;
+                menu.style.visibility = "hidden";
+                menu.classList.add("is-open");
+                const mRect = menu.getBoundingClientRect();
+                menu.style.visibility = "";
+
+                let left = align === "right" ? rect.right - mRect.width : rect.left;
+                left = Math.max(margin, Math.min(left, window.innerWidth - mRect.width - margin));
+                let top = rect.bottom + gap;
+                if (top + mRect.height > window.innerHeight - margin && rect.top > mRect.height + margin) {
+                    top = rect.top - mRect.height - gap;
+                }
+                menu.style.left = `${left}px`;
+                menu.style.top = `${top}px`;
+            }
+
+            function closePopovers(except = null) {
+                popovers.forEach(({ btn, menu }) => {
+                    if (menu !== except) {
+                        menu.classList.remove("is-open");
+                        btn.setAttribute("aria-expanded", "false");
+                    }
+                });
+                if (except !== overflowMenu) {
+                    setAmberTone(amberHovered);
+                    syncGeometry();
+                }
+            }
+
+            popovers.forEach(({ btn, menu, align }) => {
+                btn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    hideTooltip();
+                    const willOpen = !menu.classList.contains("is-open");
+                    closePopovers(willOpen ? menu : null);
+                    if (willOpen) {
+                        positionPopover(btn, menu, align);
+                        btn.setAttribute("aria-expanded", "true");
+                        if (menu === overflowMenu) {
+                            setAmberTone(true);
+                            syncGeometry();
+                        }
+                    } else {
+                        menu.classList.remove("is-open");
+                        btn.setAttribute("aria-expanded", "false");
+                    }
+                });
+            });
+
+            document.addEventListener("click", (e) => {
+                if (!e.target.closest(".popover") && !popovers.some(({ btn }) => btn.contains(e.target))) {
+                    closePopovers();
+                }
+            });
+
+            document.addEventListener("keydown", (e) => {
+                if (e.key === "Escape") {
+                    hideTooltip();
+                    const open = popovers.find(({ menu }) => menu.classList.contains("is-open"));
+                    if (open) {
+                        closePopovers();
+                        open.btn.focus();
+                    }
+                }
+            });
+
+            /* ============================================
+               Feedback Toast
+               ============================================ */
+            function showFeedback(message, type = "success") {
+                feedbackPill.classList.toggle("is-error", type === "error");
+                feedbackText.textContent = message;
+                feedbackPill.hidden = false;
+            }
+
+            feedbackClose.addEventListener("click", () => {
+                feedbackPill.hidden = true;
+            });
+
+            /* ============================================
+               Tab Selection & Smooth Sliding
+               ============================================ */
+            function selectTab(index, focusTab = false) {
+                const prevIndex = activeIndex;
+                const direction = index > prevIndex ? 1 : -1;
+                activeIndex = index;
+
+                const target = tabs[index];
+                activeSource = target.dataset.source;
+                const cfg = SOURCES[activeSource];
+
+                tabs.forEach((tab, i) => {
+                    const sel = i === index;
+                    tab.setAttribute("aria-selected", String(sel));
+                    tab.tabIndex = sel ? 0 : -1;
+                });
+
+                urlPill.setAttribute("aria-labelledby", target.id);
+                citeInput.placeholder = cfg.placeholder;
+                citeInputLabel.textContent = cfg.placeholder;
+                slidePlaceholder(cfg.placeholder, direction);
+
+                syncSeparators();
+                syncGeometry(false);
+                if (focusTab) target.focus();
+            }
+
+            tabs.forEach((tab, index) => {
+                tab.addEventListener("click", () => selectTab(index));
+                tab.addEventListener("keydown", (e) => {
+                    if (e.key === "ArrowRight") {
+                        e.preventDefault();
+                        selectTab((index + 1) % tabs.length, true);
+                    } else if (e.key === "ArrowLeft") {
+                        e.preventDefault();
+                        selectTab((index - 1 + tabs.length) % tabs.length, true);
+                    } else if (e.key === "Home") {
+                        e.preventDefault();
+                        selectTab(0, true);
+                    } else if (e.key === "End") {
+                        e.preventDefault();
+                        selectTab(tabs.length - 1, true);
+                    }
+                });
+            });
+
+            overflowMenu.querySelectorAll("[data-extra]").forEach((item) => {
+                item.addEventListener("click", () => {
+                    const key = item.dataset.extra;
+                    activeSource = key;
+                    const cfg = SOURCES[key];
+                    citeInput.placeholder = cfg.placeholder;
+                    citeInputLabel.textContent = cfg.placeholder;
+                    slidePlaceholder(cfg.placeholder, 1);
+                    urlPill.setAttribute("aria-labelledby", "overflow-btn");
+                    closePopovers();
+                    citeInput.focus();
+                    showFeedback(`Source switched to ${cfg.label}.`, "success");
+                });
+            });
+
+            /* ============================================
+               Citation Style Selection
+               ============================================ */
+            const styleOptions = Array.from(styleMenu.querySelectorAll("[role='option']"));
+
+            function syncStyleChecks() {
+                styleOptions.forEach((opt) => {
+                    const selected = opt.dataset.short === activeStyle.short;
+                    opt.setAttribute("aria-selected", String(selected));
+                    opt.querySelector(".check-slot").innerHTML = selected ? CHECK_SVG : "";
+                });
+            }
+
+            styleOptions.forEach((opt) => {
+                opt.addEventListener("click", () => {
+                    activeStyle = { short: opt.dataset.short, long: opt.dataset.long };
+                    styleShortEl.textContent = activeStyle.short;
+                    styleLongEl.textContent = activeStyle.long;
+                    syncStyleChecks();
+                    closePopovers();
+                    styleBtn.focus();
+                });
+            });
+
+            /* ============================================
+               Filter Controls
+               ============================================ */
+            const filterItems = Array.from(filterMenu.querySelectorAll("[role='menuitemcheckbox']"));
+            const activeFilters = new Set();
+
+            function syncFilters() {
+                filterItems.forEach((item) => {
+                    const checked = activeFilters.has(item.dataset.filter);
+                    item.setAttribute("aria-checked", String(checked));
+                    item.querySelector(".check-slot").innerHTML = checked ? CHECK_SVG : "";
+                });
+                const count = activeFilters.size;
+                filterBadge.textContent = String(count);
+                filterBadge.hidden = count === 0;
+                filterBtn.classList.toggle("has-active", count > 0);
+            }
+
+            filterItems.forEach((item) => {
+                item.addEventListener("click", () => {
+                    const key = item.dataset.filter;
+                    if (activeFilters.has(key)) activeFilters.delete(key);
+                    else activeFilters.add(key);
+                    syncFilters();
+                });
+            });
+
+            filterResetBtn.addEventListener("click", () => {
+                activeFilters.clear();
+                syncFilters();
+            });
+
+            /* ============================================
+               File Import & Entry Submit
+               ============================================ */
+            uploadBtn.addEventListener("click", () => fileImport.click());
+            fileImport.addEventListener("change", () => {
+                const file = fileImport.files && fileImport.files[0];
+                if (!file) return;
+                showFeedback(`Queued "${file.name}" for ${activeStyle.short} import.`, "success");
+                fileImport.value = "";
+            });
+
+            urlPill.addEventListener("submit", (e) => {
+                e.preventDefault();
+                const raw = citeInput.value.trim();
+                if (!raw) {
+                    citeInput.focus();
+                    showFeedback(`Please enter a ${SOURCES[activeSource].label.toLowerCase()} reference first.`, "error");
+                    return;
+                }
+                const suffix = activeFilters.size
+                    ? ` with ${activeFilters.size} active filter${activeFilters.size > 1 ? "s" : ""}`
+                    : "";
+                showFeedback(`Added "${raw}" in ${activeStyle.short}${suffix}.`, "success");
+                citeInput.value = "";
+                syncPlaceholderVisibility();
+            });
+
+            /* Boot & resize listener (only snaps on real width change, never mid-slide) */
+            syncSeparators();
+            syncStyleChecks();
+            syncFilters();
+            syncPlaceholderVisibility();
+            syncGeometry(true);
+
+            let lastStageW = stage.getBoundingClientRect().width;
+            const ro = new ResizeObserver(() => {
+                const nextW = stage.getBoundingClientRect().width;
+                if (Math.abs(nextW - lastStageW) > 0.5) {
+                    lastStageW = nextW;
+                    syncGeometry(true);
+                }
+            });
+            ro.observe(stage);
+
+            window.addEventListener("resize", () => {
+                const open = popovers.find(({ menu }) => menu.classList.contains("is-open"));
+                if (open) positionPopover(open.btn, open.menu, open.align);
+            });
+
+            if (document.fonts && document.fonts.ready) {
+                document.fonts.ready.then(() => {
+                    lastStageW = stage.getBoundingClientRect().width;
+                    syncGeometry(true);
+                });
+            }
+        })();
+    </script>
+</body>
+
+</html>

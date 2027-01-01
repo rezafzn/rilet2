@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Navigation Sidebar</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Urbanist:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="./home_sidebar.css" />
+</head>
+
+<body>
+    <!-- Top Project Tab Bar -->
+    <header class="project-tabs-bar" aria-label="Project tabs">
+        <div class="project-tabs-home-wrap is-active" id="projectHomeWrap">
+            <button type="button" class="project-tabs-home-btn" id="projectHomeBtn" aria-label="Home"
+                aria-current="page" title="Home">
+                <svg viewBox="0 0 132 144" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <mask id="ico-home-mask" fill="white">
+                        <path
+                            d="M0 127.543V53.4857C0 50.88 0.585748 48.4114 1.75725 46.08C2.92875 43.7486 4.543 41.8286 6.6 40.32L56.1 3.29143C58.9875 1.09714 62.2875 0 66 0C69.7125 0 73.0125 1.09714 75.9 3.29143L125.4 40.32C127.462 41.8286 129.079 43.7486 130.251 46.08C131.422 48.4114 132.005 50.88 132 53.4857V127.543C132 132.069 130.383 135.944 127.149 139.17C123.915 142.395 120.032 144.005 115.5 144H90.75C88.4125 144 86.4545 143.21 84.876 141.63C83.2975 140.05 82.5055 138.097 82.5 135.771V94.6286C82.5 92.2971 81.708 90.3442 80.124 88.7698C78.54 87.1954 76.582 86.4055 74.25 86.4H57.75C55.4125 86.4 53.4545 87.1899 51.876 88.7698C50.2975 90.3497 49.5055 92.3026 49.5 94.6286V135.771C49.5 138.103 48.708 140.058 47.124 141.638C45.54 143.218 43.582 144.005 41.25 144H16.5C11.9625 144 8.0795 142.39 4.851 139.17C1.6225 135.95 0.0055 132.074 0 127.543Z" />
+                    </mask>
+                    <path
+                        d="M0 127.543V53.4857C0 50.88 0.585748 48.4114 1.75725 46.08C2.92875 43.7486 4.543 41.8286 6.6 40.32L56.1 3.29143C58.9875 1.09714 62.2875 0 66 0C69.7125 0 73.0125 1.09714 75.9 3.29143L125.4 40.32C127.462 41.8286 129.079 43.7486 130.251 46.08C131.422 48.4114 132.005 50.88 132 53.4857V127.543C132 132.069 130.383 135.944 127.149 139.17C123.915 142.395 120.032 144.005 115.5 144H90.75C88.4125 144 86.4545 143.21 84.876 141.63C83.2975 140.05 82.5055 138.097 82.5 135.771V94.6286C82.5 92.2971 81.708 90.3442 80.124 88.7698C78.54 87.1954 76.582 86.4055 74.25 86.4H57.75C55.4125 86.4 53.4545 87.1899 51.876 88.7698C50.2975 90.3497 49.5055 92.3026 49.5 94.6286V135.771C49.5 138.103 48.708 140.058 47.124 141.638C45.54 143.218 43.582 144.005 41.25 144H16.5C11.9625 144 8.0795 142.39 4.851 139.17C1.6225 135.95 0.0055 132.074 0 127.543Z"
+                        stroke-width="20" stroke="currentColor" mask="url(#ico-home-mask)" />
+                </svg>
+            </button>
+        </div>
+        <div class="project-tabs-strip" id="projectTabsStrip" role="tablist" aria-label="Open projects">
+            <div class="project-tab" role="tab" tabindex="0" id="projectTabActive" aria-selected="false"
+                title="Functions, Graphs &amp; Interactive Proof">
+                <span class="project-tab-label">Functions, Graphs &amp; Interactive Proof</span>
+                <button type="button" class="project-tab-close" id="projectTabCloseBtn" aria-label="Close project"
+                    title="Close project">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"
+                        stroke-linejoin="round" aria-hidden="true">
+                        <path d="M19 5 5 19" />
+                        <path d="m5 5 14 14" />
+                    </svg>
+                </button>
+            </div>
+            <button type="button" class="project-tabs-add-btn" id="projectTabAddBtn" aria-label="New project"
+                title="New project">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 4v16" />
+                    <path d="M4 12h16" />
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <div class="workspace-shell">
+        <aside class="sidebar" id="sidebar" aria-label="Sidebar">
+            <!-- Static Top Header (Profile + Notification) -->
+            <header class="sidebar-header" id="sidebarHeader">
+                <button type="button" class="profile-trigger" id="profileTrigger" aria-haspopup="menu"
+                    aria-expanded="false" aria-controls="profileMenu">
+                    <span class="profile-avatar" aria-hidden="true">RF</span>
+                    <span class="profile-name">Reza Fauzan</span>
+                    <svg class="profile-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m6 9 6 6 6-6" />
+                    </svg>
+                </button>
+                <button type="button" class="icon-btn notif-btn" id="notifBtn" aria-label="Notifications">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                        <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+                    </svg>
+                    <span class="notif-dot" aria-hidden="true"></span>
+                </button>
+                <ul class="profile-menu" id="profileMenu" role="menu" aria-label="Account menu">
+                    <li role="none"><button type="button" class="profile-menu-item" role="menuitem">Profile</button></li>
+                    <li role="none"><button type="button" class="profile-menu-item" role="menuitem">Settings</button></li>
+                    <li role="none"><button type="button" class="profile-menu-item" role="menuitem">Sign out</button></li>
+                </ul>
+            </header>
+
+            <!-- Search Sub-bar -->
+            <div class="search-bar" id="homeSearchBar">
+                <label class="search-box" aria-label="Search">
+                    <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="8" />
+                        <path d="m21 21-4.3-4.3" />
+                    </svg>
+                    <input type="text" id="homeSearch" placeholder="Search" autocomplete="off" />
+                    <button type="button" class="search-clear" id="homeSearchClear" aria-label="Clear search">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M18 6 6 18" />
+                            <path d="m6 6 12 12" />
+                        </svg>
+                    </button>
+                </label>
+            </div>
+
+            <!-- Scrollable Middle Navigation -->
+            <div class="sidebar-scroll" id="sidebarScroll">
+                <nav id="sidebarNav" aria-label="Main navigation">
+                    <ul class="nav-list">
+                        <li>
+                            <a href="#recents" class="nav-row" aria-current="page">
+                                <img class="nav-icon" src="../../dist/icon/ico-page-recent.svg" alt=""
+                                    aria-hidden="true" />
+                                <span class="nav-label">Recents</span>
+                            </a>
+                        </li>
+
+                        <li>
+                            <a href="#my-files" class="nav-row">
+                                <img class="nav-icon" src="../../dist/icon/ico-page-files.svg" alt=""
+                                    aria-hidden="true" />
+                                <span class="nav-label">My Files</span>
+                            </a>
+                        </li>
+
+                        <li>
+                            <a href="#lesson" class="nav-row">
+                                <img class="nav-icon" src="../../dist/icon/ico-page-lesson.svg" alt=""
+                                    aria-hidden="true" />
+                                <span class="nav-label">Lesson</span>
+                            </a>
+                        </li>
+
+                        <li class="nav-divider" role="separator" aria-hidden="true"></li>
+
+                        <li>
+                            <a href="#community" class="nav-row">
+                                <img class="nav-icon" src="../../dist/icon/ico-page-community.svg" alt=""
+                                    aria-hidden="true" />
+                                <span class="nav-label">Community</span>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        </aside>
+
+        <!-- Main workspace area -->
+        <main class="workspace" id="workspace">
+            <section class="recents-view" id="recentsView" aria-label="Recents">
+                <div class="recents-hero">
+                    <div class="hero-blobs" aria-hidden="true">
+                        <span class="hero-blob hero-blob-1"></span>
+                        <span class="hero-blob hero-blob-2"></span>
+                        <span class="hero-blob hero-blob-3"></span>
+                        <span class="hero-blob hero-blob-4"></span>
+                    </div>
+                    <div class="hero-noise" aria-hidden="true"></div>
+
+                    <div class="recents-hero-inner">
+                        <div class="recents-hero-top">
+                            <h1 class="recents-greeting">Hello Reza!</h1>
+                            <div class="recents-features" role="group" aria-label="Quick create">
+                                <button type="button" class="feature-pill" data-prompt="Review my latest draft and suggest clear improvements">
+                                    <img class="feature-pill-icon" src="../../dist/icon/ico-feat-riviw.svg" alt="" aria-hidden="true" />
+                                    <span>Riviw</span>
+                                </button>
+                                <button type="button" class="feature-pill" data-prompt="Build me a quiz for modern physics about Schrodinger">
+                                    <img class="feature-pill-icon" src="../../dist/icon/ico-feat-quiz.svg" alt="" aria-hidden="true" />
+                                    <span>Quiz</span>
+                                </button>
+                                <button type="button" class="feature-pill" data-prompt="Create a clean presentation deck on ">
+                                    <img class="feature-pill-icon" src="../../dist/icon/ico-feat-present.svg" alt="" aria-hidden="true" />
+                                    <span>Present</span>
+                                </button>
+                                <button type="button" class="feature-pill" data-prompt="Write a structured study doc about ">
+                                    <img class="feature-pill-icon" src="../../dist/icon/ico-feat-docs.svg" alt="" aria-hidden="true" />
+                                    <span>Docs</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <form class="ai-chat-form" id="aiChatForm" autocomplete="off">
+                            <input type="text" class="ai-chat-input" id="aiChatInput"
+                                placeholder="Build me a quiz for modern physics about Schrodinger..."
+                                aria-label="Ask AI" />
+                            <button type="submit" class="ai-chat-send" id="aiChatSendBtn" disabled
+                                aria-label="Send message" title="Send">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
+                                    aria-hidden="true">
+                                    <path d="m5 12 7-7 7 7" />
+                                    <path d="M12 19V5" />
+                                </svg>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <section class="placeholder-view" id="placeholderView" hidden>
+                <h1 class="workspace-title" id="workspaceTitle">Recents</h1>
+            </section>
+        </main>
+    </div>
+
+    <div id="navTooltip" class="nav-tooltip" role="tooltip" aria-hidden="true"></div>
+
+    <script src="./home_sidebar.js"></script>
+</body>
+
+</html>

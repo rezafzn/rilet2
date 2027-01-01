@@ -1,0 +1,16 @@
+#!/usr/bin/env sh
+msg_file="$1"
+content=$(sed '/^[[:space:]]*$/d' "$msg_file")
+line_count=$(printf "%s\n" "$content" | wc -l | tr -d ' ')
+first_line=$(printf "%s\n" "$content" | head -n 1)
+char_count=$(printf "%s" "$first_line" | wc -c | tr -d ' ')
+
+if [ "$line_count" -ne 1 ]; then
+  echo "Commit message must be a single terse line with no body narration." >&2
+  exit 1
+fi
+
+if [ "$char_count" -eq 0 ] || [ "$char_count" -gt 72 ]; then
+  echo "Commit message must be between 1 and 72 characters." >&2
+  exit 1
+fi

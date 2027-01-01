@@ -1,0 +1,190 @@
+{
+  "id": "quiz-system-test-v1",
+  "title": "Waves & Optics System Test",
+  "subject": "Physics",
+  "language": "en",
+  "version": "1.0.0",
+  "scoring": {
+    "totalPoints": 10,
+    "passingScore": 6,
+    "allowPartialCredit": true
+  },
+  "blocks": [
+    {
+      "id": "sys-hero",
+      "index": "01",
+      "kind": "markdown",
+      "variant": "hero",
+      "label": "Markdown",
+      "title": "Waves & Optics System Test",
+      "subtitle": "Exercises every current quiz block type: inline `artifact.html` snippets, full `srcDoc` tools, external `artifact.src`, custom `postMessage` events, and `v = f * lambda` inline code formatting.",
+      "tags": [
+        "6 graded blocks",
+        "2 markdown cells",
+        "inline + external HTML"
+      ]
+    },
+    {
+      "id": "sys-mc-min",
+      "index": "02",
+      "kind": "question",
+      "questionType": "multiple_choice",
+      "label": "Multiple Choice",
+      "required": false,
+      "points": 1,
+      "prompt": "A sound wave travels through air. If frequency `f` doubles at constant speed `v`, does wavelength `lambda` increase or decrease?",
+      "options": [
+        { "value": "a", "key": "A", "label": "Increase" },
+        { "value": "b", "key": "B", "label": "Decrease" }
+      ],
+      "answer": "b",
+      "feedback": {
+        "correct": "Correct. From `lambda = v / f`, doubling `f` halves the wavelength.",
+        "incorrect": "Not quite. Rearrange `v = f * lambda` to solve for `lambda`."
+      }
+    },
+    {
+      "id": "sys-artifact-inline-html",
+      "index": "03",
+      "kind": "question",
+      "questionType": "multiple_choice",
+      "label": "Artifact + Quiz",
+      "required": true,
+      "points": 2,
+      "prompt": "Using the spectrum reference card, which electromagnetic wave has the highest frequency?",
+      "description": "Tests inline HTML snippet rendering (`srcDoc`) paired with a `multiple_choice` answer key.",
+      "artifact": {
+        "mode": "context",
+        "title": "EM Spectrum Reference (Inline HTML)",
+        "height": 124,
+        "html": "<div style=\"display:flex;flex-direction:column;gap:8px;\"><div style=\"font-size:12px;color:#52525b;font-weight:600;\">Increasing frequency -></div><div style=\"display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;font-size:12px;font-weight:600;\"><div style=\"padding:10px 6px;border-radius:8px;background:#fef3c7;color:#92400e;\">Radio</div><div style=\"padding:10px 6px;border-radius:8px;background:#fed7aa;color:#9a3412;\">Infrared</div><div style=\"padding:10px 6px;border-radius:8px;background:#bfdbfe;color:#1e40af;\">Visible</div><div style=\"padding:10px 6px;border-radius:8px;background:#ddd6fe;color:#5b21b6;\">Gamma</div></div><div style=\"font-size:11px;color:#71717a;\">Inline HTML snippet wrapped automatically by QuizCard.</div></div>"
+      },
+      "options": [
+        { "value": "a", "key": "A", "label": "Radio waves" },
+        { "value": "b", "key": "B", "label": "Infrared light" },
+        { "value": "c", "key": "C", "label": "Visible light" },
+        { "value": "d", "key": "D", "label": "Gamma rays" }
+      ],
+      "answer": "d",
+      "feedback": {
+        "correct": "Correct. Gamma rays sit at the high-frequency, high-energy end of the spectrum.",
+        "incorrect": "Follow the increasing frequency arrow from left to right."
+      }
+    },
+    {
+      "id": "sys-artifact-checkbox",
+      "index": "04",
+      "kind": "question",
+      "questionType": "checkboxes",
+      "label": "Artifact + Quiz",
+      "required": true,
+      "points": 2,
+      "prompt": "Select all properties that remain unchanged or directly observable in the wave data summary below.",
+      "description": "Tests `artifact_quiz` combined with `checkboxes` multi-select answer keys.",
+      "artifact": {
+        "mode": "context",
+        "title": "Refraction Observation Table (Inline HTML)",
+        "height": 130,
+        "html": "<table style=\"width:100%;border-collapse:collapse;font-size:12px;background:#fff;border:1px solid #e4e4e7;\"><thead><tr style=\"background:#f4f4f5;text-align:left;\"><th style=\"padding:6px 8px;border-bottom:1px solid #e4e4e7;\">Medium</th><th style=\"padding:6px 8px;border-bottom:1px solid #e4e4e7;\">Speed (m/s)</th><th style=\"padding:6px 8px;border-bottom:1px solid #e4e4e7;\">Frequency (Hz)</th></tr></thead><tbody><tr><td style=\"padding:6px 8px;border-bottom:1px solid #f0f0f2;\">Air</td><td style=\"padding:6px 8px;border-bottom:1px solid #f0f0f2;\">3.00e8</td><td style=\"padding:6px 8px;border-bottom:1px solid #f0f0f2;\">5.00e14</td></tr><tr><td style=\"padding:6px 8px;\">Glass</td><td style=\"padding:6px 8px;\">2.00e8</td><td style=\"padding:6px 8px;\">5.00e14</td></tr></tbody></table>"
+      },
+      "options": [
+        { "value": "a", "key": "A", "label": "Frequency stays 5.00e14 Hz in both media." },
+        { "value": "b", "key": "B", "label": "Light travels faster in glass than in air." },
+        { "value": "c", "key": "C", "label": "Speed decreases when entering glass." }
+      ],
+      "answer": ["a", "c"],
+      "feedback": {
+        "correct": "Correct. Frequency stays constant across the boundary while wave speed decreases.",
+        "incorrect": "Compare the two rows: frequency is identical, while speed drops in glass."
+      }
+    },
+    {
+      "id": "sys-section",
+      "index": "05",
+      "kind": "markdown",
+      "variant": "section",
+      "label": "Markdown",
+      "title": "Part 2 — Live Tool Inputs & Edge Cases",
+      "description": "Tests external `artifact.src` with custom `eventType`, full `<!doctype html>` inline `srcDoc` tools, and long-title outline truncation."
+    },
+    {
+      "id": "sys-tool-external",
+      "index": "06",
+      "kind": "question",
+      "questionType": "interactive_tool",
+      "label": "Interactive Tool",
+      "required": true,
+      "points": 2,
+      "prompt": "Adjust wave speed `v` and frequency `f` so the wavelength equals `2.00 m`.",
+      "description": "Uses an external simulator with custom `eventType` (`rilet:wave-tool`) and generic `wavelength` readout.",
+      "artifact": {
+        "mode": "input",
+        "title": "Wave Speed Lab (External HTML)",
+        "src": "/fixtures/quiz-system-test/interactive/wave-speed-lab.html",
+        "height": 330,
+        "eventType": "rilet:wave-tool"
+      },
+      "answer": {
+        "field": "wavelength",
+        "target": 2,
+        "tolerance": 0.05,
+        "unit": "m"
+      },
+      "feedback": {
+        "correct": "Correct. Your wave parameters produce `lambda = 2.00 m`.",
+        "incorrect": "Use `lambda = v / f` and set speed to twice the frequency."
+      }
+    },
+    {
+      "id": "sys-tool-inline",
+      "index": "07",
+      "kind": "question",
+      "questionType": "interactive_tool",
+      "label": "Interactive Tool",
+      "required": true,
+      "points": 2,
+      "prompt": "Set the mirror reflection angle so the reflected ray leaves at `45 deg`.",
+      "description": "Uses a full `<!doctype html>` inline document inside `artifact.html` emitting the default `quiz:answer` event.",
+      "artifact": {
+        "mode": "input",
+        "title": "Reflection Angle Control (Inline Doc)",
+        "height": 156,
+        "eventType": "quiz:answer",
+        "html": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"/><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"/><style>*{box-sizing:border-box;margin:0;padding:0}body{padding:16px;font-family:system-ui,-apple-system,sans-serif;background:#f8fafc;color:#18181b}.card{background:#fff;border:1px solid #e4e4e7;border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}.row{display:flex;justify-content:space-between;font-size:13px;font-weight:600}input[type=range]{width:100%;accent-color:#2633fe}.note{font-size:12px;color:#71717a}</style></head><body><div class=\"card\"><div class=\"row\"><span>Incident angle</span><strong id=\"val\">30 deg</strong></div><input id=\"angle\" type=\"range\" min=\"0\" max=\"85\" step=\"1\" value=\"30\"/><div class=\"note\">Law of reflection: reflected angle = incident angle.</div></div><script>const inp=document.getElementById('angle');const out=document.getElementById('val');function emit(){const angle=Number(inp.value);out.textContent=angle+' deg';if(window.parent!==window){window.parent.postMessage({type:'quiz:answer',blockId:'sys-tool-inline',value:{angle}},'*');}}inp.addEventListener('input',emit);emit();</script></body></html>"
+      },
+      "answer": {
+        "field": "angle",
+        "target": 45,
+        "tolerance": 1,
+        "unit": "deg"
+      },
+      "feedback": {
+        "correct": "Correct. At an incident angle of 45 deg, the reflected ray also leaves at 45 deg.",
+        "incorrect": "Remember that the angle of reflection equals the angle of incidence."
+      }
+    },
+    {
+      "id": "sys-checkboxes-long",
+      "index": "08",
+      "kind": "question",
+      "questionType": "checkboxes",
+      "label": "Checkboxes",
+      "required": true,
+      "points": 1,
+      "prompt": "Identify every true statement about mechanical waves, electromagnetic radiation, and optical reflection across everyday classroom experiments",
+      "description": "Tests 5 options (A-E), 3 correct answers, and outline heading truncation past 38 characters.",
+      "options": [
+        { "value": "a", "key": "A", "label": "Transverse waves oscillate perpendicular to their direction of travel." },
+        { "value": "b", "key": "B", "label": "Sound waves propagate freely through a perfect vacuum." },
+        { "value": "c", "key": "C", "label": "Angle of incidence equals angle of reflection for a flat mirror." },
+        { "value": "d", "key": "D", "label": "All electromagnetic waves require water or air to travel." },
+        { "value": "e", "key": "E", "label": "Wave speed equals frequency multiplied by wavelength (`v = f * lambda`)." }
+      ],
+      "answer": ["a", "c", "e"],
+      "feedback": {
+        "correct": "All three correct statements selected.",
+        "incorrect": "Re-check which waves require a medium and select the 3 true statements."
+      }
+    }
+  ]
+}

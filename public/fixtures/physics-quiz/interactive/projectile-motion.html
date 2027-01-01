@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Projectile Motion Simulator</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: system-ui, -apple-system, sans-serif;
+      color: #1f2937;
+      background: #f8fafc;
+    }
+    .panel {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 14px;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 180px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      background: #f1f5f9;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      font-size: 13px;
+      gap: 4px;
+      color: #334155;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #2563eb;
+    }
+    .metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-top: 12px;
+      font-size: 13px;
+      color: #0f172a;
+    }
+    .metric strong {
+      color: #2563eb;
+    }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <canvas id="scene" width="640" height="180"></canvas>
+    <div class="controls">
+      <label>
+        <span>Launch speed: <strong id="speedValue">20</strong> m/s</span>
+        <input id="speed" type="range" min="10" max="30" step="1" value="20" />
+      </label>
+      <label>
+        <span>Launch angle: <strong id="angleValue">30</strong> deg</span>
+        <input id="angle" type="range" min="5" max="85" step="1" value="30" />
+      </label>
+    </div>
+    <div class="metrics">
+      <span class="metric">Range: <strong id="rangeValue">0</strong> m</span>
+      <span class="metric">Max height: <strong id="heightValue">0</strong> m</span>
+      <span class="metric">Flight time: <strong id="timeValue">0</strong> s</span>
+    </div>
+  </div>
+  <script>
+    const g = 9.8;
+    const canvas = document.getElementById("scene");
+    const ctx = canvas.getContext("2d");
+    const speedInput = document.getElementById("speed");
+    const angleInput = document.getElementById("angle");
+    const speedValue = document.getElementById("speedValue");
+    const angleValue = document.getElementById("angleValue");
+    const rangeValue = document.getElementById("rangeValue");
+    const heightValue = document.getElementById("heightValue");
+    const timeValue = document.getElementById("timeValue");
+
+    function render() {
+      const v0 = Number(speedInput.value);
+      const deg = Number(angleInput.value);
+      const rad = (deg * Math.PI) / 180;
+      const vx = v0 * Math.cos(rad);
+      const vy = v0 * Math.sin(rad);
+      const flightTime = (2 * vy) / g;
+      const range = vx * flightTime;
+      const maxHeight = (vy * vy) / (2 * g);
+
+      speedValue.textContent = String(v0);
+      angleValue.textContent = String(deg);
+      rangeValue.textContent = range.toFixed(1);
+      heightValue.textContent = maxHeight.toFixed(1);
+      timeValue.textContent = flightTime.toFixed(2);
+
+      const width = canvas.width;
+      const height = canvas.height;
+      const padLeft = 28;
+      const padBottom = 24;
+      const maxWorldX = 95;
+      const maxWorldY = 48;
+      const scaleX = (width - padLeft - 20) / maxWorldX;
+      const scaleY = (height - padBottom - 16) / maxWorldY;
+
+      ctx.clearRect(0, 0, width, height);
+
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= maxWorldX; x += 20) {
+        const px = padLeft + x * scaleX;
+        ctx.beginPath();
+        ctx.moveTo(px, 10);
+        ctx.lineTo(px, height - padBottom);
+        ctx.stroke();
+        ctx.fillStyle = "#64748b";
+        ctx.font = "11px system-ui, sans-serif";
+        ctx.fillText(x + "m", px - 8, height - 8);
+      }
+
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(padLeft, height - padBottom);
+      ctx.lineTo(width - 12, height - padBottom);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#2563eb";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      const steps = 60;
+      for (let i = 0; i <= steps; i += 1) {
+        const t = (flightTime * i) / steps;
+        const x = vx * t;
+        const y = vy * t - 0.5 * g * t * t;
+        const px = padLeft + x * scaleX;
+        const py = height - padBottom - y * scaleY;
+        if (i === 0) {
+          ctx.moveTo(px, py);
+        } else {
+          ctx.lineTo(px, py);
+        }
+      }
+      ctx.stroke();
+
+      const landX = padLeft + range * scaleX;
+      ctx.fillStyle = "#dc2626";
+      ctx.beginPath();
+      ctx.arc(landX, height - padBottom, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    speedInput.addEventListener("input", render);
+    angleInput.addEventListener("input", render);
+    render();
+  </script>
+</body>
+</html>

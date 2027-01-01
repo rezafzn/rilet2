@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Simple Pendulum Simulator</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: system-ui, -apple-system, sans-serif;
+      color: #1f2937;
+      background: #f8fafc;
+    }
+    .panel {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 14px;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 190px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      background: #f1f5f9;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+      align-items: end;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      font-size: 13px;
+      gap: 4px;
+      color: #334155;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #2563eb;
+    }
+    button {
+      padding: 7px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-top: 12px;
+      font-size: 13px;
+      color: #0f172a;
+    }
+    .metric strong {
+      color: #2563eb;
+    }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <canvas id="scene" width="640" height="190"></canvas>
+    <div class="controls">
+      <label>
+        <span>Length (L): <strong id="lengthValue">0.5</strong> m</span>
+        <input id="length" type="range" min="0.25" max="2.5" step="0.25" value="0.5" />
+      </label>
+      <label>
+        <span>Gravity (g): <strong id="gravityValue">9.8</strong> m/s^2</span>
+        <input id="gravity" type="range" min="1.6" max="20" step="0.2" value="9.8" />
+      </label>
+      <button id="toggle" type="button">Pause</button>
+    </div>
+    <div class="metrics">
+      <span class="metric">Period (T): <strong id="periodValue">1.42</strong> s</span>
+      <span class="metric">Frequency (f): <strong id="freqValue">0.70</strong> Hz</span>
+    </div>
+  </div>
+  <script>
+    const canvas = document.getElementById("scene");
+    const ctx = canvas.getContext("2d");
+    const lengthInput = document.getElementById("length");
+    const gravityInput = document.getElementById("gravity");
+    const lengthValue = document.getElementById("lengthValue");
+    const gravityValue = document.getElementById("gravityValue");
+    const periodValue = document.getElementById("periodValue");
+    const freqValue = document.getElementById("freqValue");
+    const toggleBtn = document.getElementById("toggle");
+
+    let running = true;
+    let simTime = 0;
+    let lastStamp = performance.now();
+
+    function updateMetrics() {
+      const length = Number(lengthInput.value);
+      const gravity = Number(gravityInput.value);
+      const period = 2 * Math.PI * Math.sqrt(length / gravity);
+      const freq = 1 / period;
+      lengthValue.textContent = length.toFixed(2);
+      gravityValue.textContent = gravity.toFixed(1);
+      periodValue.textContent = period.toFixed(2);
+      freqValue.textContent = freq.toFixed(2);
+      return { length, period };
+    }
+
+    function drawFrame(now) {
+      const dt = Math.min(0.05, (now - lastStamp) / 1000);
+      lastStamp = now;
+      if (running) {
+        simTime += dt;
+      }
+
+      const { length, period } = updateMetrics();
+      const omega = (2 * Math.PI) / period;
+      const maxAngle = 0.48;
+      const theta = maxAngle * Math.cos(omega * simTime);
+
+      const pivotX = canvas.width / 2;
+      const pivotY = 20;
+      const pixelLength = 42 + length * 46;
+      const bobX = pivotX + pixelLength * Math.sin(theta);
+      const bobY = pivotY + pixelLength * Math.cos(theta);
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(pivotX - 45, pivotY);
+      ctx.lineTo(pivotX + 45, pivotY);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(pivotX, pivotY);
+      ctx.lineTo(bobX, bobY);
+      ctx.stroke();
+
+      ctx.fillStyle = "#2563eb";
+      ctx.beginPath();
+      ctx.arc(bobX, bobY, 13, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.arc(pivotX, pivotY, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      requestAnimationFrame(drawFrame);
+    }
+
+    toggleBtn.addEventListener("click", () => {
+      running = !running;
+      toggleBtn.textContent = running ? "Pause" : "Resume";
+    });
+
+    requestAnimationFrame(drawFrame);
+  </script>
+</body>
+</html>

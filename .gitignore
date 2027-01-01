@@ -1,0 +1,9 @@
+node_modules/
+dist/assets/
+dist/app/
+coverage/
+.env
+.env.*
+!.env.example
+.codegraph/
+*.log
