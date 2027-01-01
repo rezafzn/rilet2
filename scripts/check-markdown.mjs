@@ -6,7 +6,8 @@ const allowed = new Set([
   "CLAUDE.md",
   "GEMINI.md",
   "DESIGN.md",
-  "PRD.md"
+  "PRD.md",
+  "README.md"
 ]);
 
 const ignoredDirs = new Set([
